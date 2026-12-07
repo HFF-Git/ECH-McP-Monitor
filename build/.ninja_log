@@ -1,0 +1,6 @@
+# ninja log v7
+1	650	1796661398033224613	CMakeFiles/ECH-McP-Monitor.dir/ECH-McP-Monitor.cpp.o	9d56c361c599af40
+1	654	1796661398033704818	CMakeFiles/ECH-McP-Monitor.dir/ConfigOpt.cpp.o	be714947a0f35e73
+654	706	1796661398686278281	/Users/helmutfieres/GitHub/ECH-McP-Monitor/bin/ECH-McP-Monitor	3a3438053f623bc8
+5	477	1796661430189372168	CMakeFiles/ECH-McP-Monitor.dir/ConfigOpt.cpp.o	be714947a0f35e73
+477	524	1796661430660998241	/Users/helmutfieres/GitHub/ECH-McP-Monitor/bin/ECH-McP-Monitor	3a3438053f623bc8
