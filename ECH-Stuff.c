@@ -49,6 +49,262 @@
 
 
 #define MAX_PAYLOAD 256
+
+#if 0
+
+        Serial Port
+             |
+             v
+          read()
+             |
+             v
+       Empfangsbuffer
+             |
+             v
+       parserPutByte()
+             |
+             v
+         Ringbuffer
+             |
+             v
+        State Machine
+             |
+       +-----+-----+
+       |           |
+   Checksum OK   Checksum Error
+       |           |
+       v           v
+   Callback     Resync
+       |
+       v
+   Anwendung
+
+
+
+static bool checkChecksum(const PacketParser *p, unsigned length)
+{
+    uint8_t checksum = 0;
+
+    for (unsigned i = 0; i < length - 1; i++)
+        checksum ^= peekByte(p, i);
+
+    return checksum == peekByte(p, length - 1);
+}
+
+
+static void parserProcess(PacketParser *p)
+{
+    while (true) {
+
+        switch (p->state) {
+
+        case STATE_SCAN:
+
+            while (p->count > 0 && !isHeader(peekByte(p, 0)))
+                discardBytes(p, 1);
+
+            if (p->count < 1)
+                return;
+
+            p->state = STATE_LENGTH;
+            break;
+
+
+        case STATE_LENGTH:
+
+            if (p->count < 2)
+                return;
+
+            p->packetLength =
+                getPacketLength(peekByte(p, 0), peekByte(p, 1));
+
+            if (p->packetLength < 3 ||
+                p->packetLength > RX_BUFFER_SIZE) {
+
+                discardBytes(p, 1);
+                p->state = STATE_SCAN;
+                break;
+            }
+
+            p->state = STATE_DATA;
+            break;
+
+
+        case STATE_DATA:
+
+            if (p->count < p->packetLength)
+                return;
+
+            if (checkChecksum(p, p->packetLength)) {
+
+                uint8_t packet[RX_BUFFER_SIZE];
+
+                for (unsigned i = 0; i < p->packetLength; i++)
+                    packet[i] = peekByte(p, i);
+
+                onPacketReceived(packet, p->packetLength);
+
+                discardBytes(p, p->packetLength);
+                p->state = STATE_SCAN;
+
+            } else {
+
+                // Nur das vermeintliche Kopfbyte entfernen.
+                // Die restlichen Bytes erneut untersuchen.
+
+                discardBytes(p, 1);
+                p->state = STATE_SCAN;
+            }
+
+            break;
+        }
+    }
+}
+
+static bool putByte(PacketParser *p, uint8_t b)
+{
+    if (p->count == RX_BUFFER_SIZE)
+        return false;
+
+    unsigned pos = (p->head + p->count) % RX_BUFFER_SIZE;
+
+    p->buffer[pos] = b;
+    p->count++;
+
+    return true;
+}
+
+static bool putByte(PacketParser *p, uint8_t b)
+{
+    if (p->count == RX_BUFFER_SIZE)
+        return false;
+
+    unsigned pos = (p->head + p->count) % RX_BUFFER_SIZE;
+
+    p->buffer[pos] = b;
+    p->count++;
+
+    return true;
+}
+
+
+void parserPutByte(PacketParser *p, uint8_t b)
+{
+    if (!putByte(p, b)) {
+        // Buffer voll: Fehlerbehandlung.
+        // Neu synchronisieren.
+
+        p->head = 0;
+        p->count = 0;
+        p->state = STATE_SCAN;
+
+        return;
+    }
+
+    parserProcess(p);
+}
+
+
+
+PacketParser parser;
+
+parserInit(&parser);
+
+uint8_t buffer[64];
+
+while (true) {
+
+    // Bytes von der seriellen Schnittstelle lesen
+    ssize_t n = read(serialFd, buffer, sizeof(buffer));
+
+    if (n > 0) {
+
+        // Jedes Byte an den Parser übergeben
+        for (ssize_t i = 0; i < n; i++) {
+            parserPutByte(&parser, buffer[i]);
+        }
+    }
+}
+
+
+typedef void (*PacketCallback)(
+    const uint8_t *data,
+    unsigned length,
+    void *context
+);
+
+
+
+
+typedef struct {
+    uint8_t buffer[RX_BUFFER_SIZE];
+    unsigned head;
+    unsigned count;
+
+    ParserState state;
+    unsigned packetLength;
+
+    PacketCallback callback;
+    void *context;
+
+} PacketParser;
+
+
+
+void parserInit(
+    PacketParser *p,
+    PacketCallback callback,
+    void *context)
+{
+    memset(p, 0, sizeof(*p));
+
+    p->state = STATE_SCAN;
+    p->callback = callback;
+    p->context = context;
+}
+
+
+if (checkChecksum(p, p->packetLength)) {
+
+    uint8_t packet[RX_BUFFER_SIZE];
+
+    for (unsigned i = 0; i < p->packetLength; i++)
+        packet[i] = peekByte(p, i);
+
+    discardBytes(p, p->packetLength);
+    p->state = STATE_SCAN;
+
+    if (p->callback)
+        p->callback(packet, p->packetLength, p->context);
+}
+
+
+static void packetReceived(
+    const uint8_t *data,
+    unsigned length,
+    void *context)
+{
+    // Paket verarbeiten
+
+    printf("Received packet: %u bytes\n", length);
+}
+static void packetReceived(
+    const uint8_t *data,
+    unsigned length,
+    void *context)
+{
+    // Paket verarbeiten
+
+    printf("Received packet: %u bytes\n", length);
+}
+
+
+PacketParser parser;
+
+parserInit(&parser, packetReceived, NULL);
+
+#endif
+
 #if 0
 
 /*
