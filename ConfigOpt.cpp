@@ -29,15 +29,19 @@
 //----------------------------------------------------------------------------------------
 namespace {
 
-char sourceFileName[ MAX_FILE_PATH_SIZE ] = { 0 };
-char logFileName[ MAX_FILE_PATH_SIZE ]    = { 0 };
-char objectFileName[ MAX_FILE_PATH_SIZE ] = { 0 };
-char asmFileName[ MAX_FILE_PATH_SIZE ]    = { 0 };
-
-bool verboseFlag = false;
-
 //----------------------------------------------------------------------------------------
 //
+//
+//----------------------------------------------------------------------------------------
+constexpr int MAX_FILE_PATH_SIZE = 256;
+
+char inFileName[ MAX_FILE_PATH_SIZE ]   = { 0 };
+char logFileName[ MAX_FILE_PATH_SIZE ]  = { 0 };
+bool debugModeEnabled                   = false;
+bool logModeEnabled                     = false;
+bool verboseFlag                        = false;
+
+//----------------------------------------------------------------------------------------
 // Command line option definitions.
 //
 //----------------------------------------------------------------------------------------
@@ -46,9 +50,9 @@ enum {
     CL_ARG_VAL_HELP = 1,
     CL_ARG_VAL_VERSION,
     CL_ARG_VAL_VERBOSE,
+    CL_ARG_VAL_DEBUG,
+    CL_ARG_VAL_IN_FILE,
     CL_ARG_VAL_LOG_FILE,
-    CL_ARG_VAL_OBJECT_FILE,
-    CL_ARG_VAL_ASM_FILE
 };
 
 enum {
@@ -64,20 +68,22 @@ struct CmdLineOptions {
     int         val;
 };
 
+//----------------------------------------------------------------------------------------
+// Program paramaters and options. 
+//
+//----------------------------------------------------------------------------------------
 const CmdLineOptions optionTable[ ] = {
 
     { "help",       CL_OPT_NO_ARGUMENT,       CL_ARG_VAL_HELP },
     { "version",    CL_OPT_NO_ARGUMENT,       CL_ARG_VAL_VERSION },
     { "verbose",    CL_OPT_NO_ARGUMENT,       CL_ARG_VAL_VERBOSE },
+    { "debug",      CL_OPT_NO_ARGUMENT,       CL_ARG_VAL_DEBUG },
+    { "infile",     CL_OPT_REQUIRED_ARGUMENT, CL_ARG_VAL_IN_FILE },
     { "logfile",    CL_OPT_REQUIRED_ARGUMENT, CL_ARG_VAL_LOG_FILE },
-    { "objectfile", CL_OPT_REQUIRED_ARGUMENT, CL_ARG_VAL_OBJECT_FILE },
-    { "asmfile",    CL_OPT_REQUIRED_ARGUMENT, CL_ARG_VAL_ASM_FILE },
-
     { nullptr,      CL_OPT_NO_ARGUMENT,       0 }
 };
 
 //----------------------------------------------------------------------------------------
-//
 // Copy string into destination buffer.
 //
 //----------------------------------------------------------------------------------------
@@ -94,7 +100,7 @@ bool copyFileName( char *dest, const char *src ) {
 }
 
 //----------------------------------------------------------------------------------------
-// Print compiler version.
+// Print program version.
 //
 //----------------------------------------------------------------------------------------
 void printVersion( ) {
@@ -117,9 +123,9 @@ void printHelp( ) {
     printf( "  --help                 Display this help message\n" );
     printf( "  --version              Display program version\n" );
     printf( "  --verbose              Enable verbose output\n" );
+    printf( "  --debug                Enable debug mode\n" );
+    printf( "  --infile=<file>        Specify input file\n" );
     printf( "  --logfile=<file>       Specify log file\n" );
-    printf( "  --objectfile=<file>    Specify object file\n" );
-    printf( "  --asmfile=<file>       Specify assembler output file\n" );
 }
 
 //----------------------------------------------------------------------------------------
@@ -151,14 +157,11 @@ CmdLineResult processCmdLineOptions( int argc, char *argv[ ] ) {
 
     bool optionsEnabled = true;
 
-    // Reset configuration.
-
-    sourceFileName[ 0 ] = '\0';
+    verboseFlag         = false;
+    debugModeEnabled    = false;
+    logModeEnabled      = false;
+    inFileName[ 0 ]     = '\0';
     logFileName[ 0 ]    = '\0';
-    objectFileName[ 0 ] = '\0';
-    asmFileName[ 0 ]    = '\0';
-
-    verboseFlag = false;
 
     for ( int i = 1; i < argc; i++ ) {
 
@@ -241,21 +244,22 @@ CmdLineResult processCmdLineOptions( int argc, char *argv[ ] ) {
 
                 } break;
 
+                case CL_ARG_VAL_DEBUG: {
+
+                    debugModeEnabled = true;
+
+                } break;
+
                 case CL_ARG_VAL_LOG_FILE: {
 
+                    logModeEnabled = true;
                     if ( !copyFileName( logFileName, optArg )) return( CMD_LINE_ERROR );
 
                 } break;
 
-                case CL_ARG_VAL_OBJECT_FILE: {
+                case CL_ARG_VAL_IN_FILE: {
 
-                    if ( !copyFileName( objectFileName, optArg )) return( CMD_LINE_ERROR );
-
-                } break;
-
-                case CL_ARG_VAL_ASM_FILE: {
-
-                    if ( !copyFileName( asmFileName, optArg )) return( CMD_LINE_ERROR );
+                    if ( !copyFileName( inFileName, optArg )) return( CMD_LINE_ERROR );
 
                 } break;
             }
@@ -263,20 +267,17 @@ CmdLineResult processCmdLineOptions( int argc, char *argv[ ] ) {
             continue;
         }
 
-        if ( sourceFileName[ 0 ] != '\0' ) {
+        if ( inFileName[ 0 ] != '\0' ) {
 
-            fprintf( stderr, "Only one source file is allowed\n" );
+            fprintf( stderr, "Only one input file is allowed\n" );
             return( CMD_LINE_ERROR );
         }
 
-        if ( !copyFileName( sourceFileName, arg )) return( CMD_LINE_ERROR );
-    }
+        if ( logFileName[ 0 ] != '\0' ) {
 
-    if ( sourceFileName[ 0 ] == '\0' ) {
-
-        fprintf( stderr, "No source file specified\n\n" );
-        printHelp( );
-        return( CMD_LINE_ERROR );
+            fprintf( stderr, "Only one log file is allowed\n" );
+            return( CMD_LINE_ERROR );
+        }
     }
 
     return( CMD_LINE_OK );
@@ -286,9 +287,9 @@ CmdLineResult processCmdLineOptions( int argc, char *argv[ ] ) {
 // Accessors.
 //
 //----------------------------------------------------------------------------------------
-const char *getSourceFile( ) {
+const char *getInFile( ) {
 
-    return( sourceFileName );
+    return( inFileName );
 }
 
 const char *getLogFile( ) {
@@ -296,17 +297,17 @@ const char *getLogFile( ) {
     return( logFileName );
 }
 
-const char *getObjectFile( ) {
-
-    return( objectFileName );
-}
-
-const char *getAsmFile( ) {
-
-    return( asmFileName );
-}
-
 bool getVerboseFlag( ) {
 
     return( verboseFlag );
+}
+
+bool getDebugModeFlag( ) {
+
+    return( debugModeEnabled );
+}
+
+bool getLogModeFlag( ) {
+
+    return( logModeEnabled );
 }

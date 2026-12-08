@@ -23,7 +23,7 @@
 //----------------------------------------------------------------------------------------
 
 //----------------------------------------------------------------------------------------
-//
+// Include files.
 //
 //----------------------------------------------------------------------------------------
 #include "ECH-McP-Monitor.h"
@@ -32,11 +32,42 @@
 //
 //
 //----------------------------------------------------------------------------------------
+void processBytes ( ) {
+
+
+    // open serial line ( or debug ) 
+
+    parserInit( packetHandler, nullptr );
+
+    while ( true ) {
+
+        uint8_t byte;
+
+        if ( ! serialGetByte( &byte )) {
+            
+            return;
+        }
+        
+        parserPutByte( byte );
+    }
+}
+
+//----------------------------------------------------------------------------------------
+// Main entry point. 
+//
+//----------------------------------------------------------------------------------------
+
 int main( int argc, char *argv[ ] ) {
 
      CmdLineResult rStat = processCmdLineOptions( argc, argv );
     if ( rStat != CMD_LINE_OK ) return( 1 );
-   
-    return( 0 );
 
+    // ??? open sertial line here ? 
+    // ??? or handle debug mode...
+
+    processBytes( );
+
+    // ??? close serial line here ?
+
+    return( 0 );
 }

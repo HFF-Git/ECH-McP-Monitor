@@ -39,7 +39,7 @@
 				{
 					"directoryIndex" : 0,
 					"id" : "ECH-McP-Monitor::@6890427a1f51a3e7e1df",
-					"jsonFile" : "target-ECH-McP-Monitor-Debug-6777eb6172f892a2e303.json",
+					"jsonFile" : "target-ECH-McP-Monitor-Debug-32d1d5d4626864a19b3d.json",
 					"name" : "ECH-McP-Monitor",
 					"projectIndex" : 0
 				}
@@ -49,12 +49,12 @@
 	"kind" : "codemodel",
 	"paths" : 
 	{
-		"build" : "/Users/helmutfieres/GitHub/ECH-McP-Monitor/build",
-		"source" : "/Users/helmutfieres/GitHub/ECH-McP-Monitor"
+		"build" : "/Users/helmutfieres/GitHub/ECH-Mcp-Monitor/build",
+		"source" : "/Users/helmutfieres/GitHub/ECH-Mcp-Monitor"
 	},
 	"version" : 
 	{
 		"major" : 2,
-		"minor" : 8
+		"minor" : 7
 	}
 }

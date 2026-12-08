@@ -37,4 +37,7 @@ add_executable( ${PROJECT_NAME}
     ECH-McP-Monitor.h 
     ECH-McP-Monitor.cpp
     ConfigOpt.cpp 
+    PacketParser.cpp
+    SerialLineCom.cpp
+    DataDisplay.cpp
 )

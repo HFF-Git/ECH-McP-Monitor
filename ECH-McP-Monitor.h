@@ -65,19 +65,15 @@
 #endif
 
 //----------------------------------------------------------------------------------------
-//
+// Our Version file. This file is updated on each commit to the Git repository. It 
+// contains the current version number and build ID.
 //
 //----------------------------------------------------------------------------------------
 #include "Version.h"
 
 //----------------------------------------------------------------------------------------
-//
-//
-//----------------------------------------------------------------------------------------
-
-//----------------------------------------------------------------------------------------
-//
-// Command line processing.
+// Command line processing.  We allow for a few options how to run the program.
+// TBD.
 //
 //----------------------------------------------------------------------------------------
 enum CmdLineResult {
@@ -89,10 +85,19 @@ enum CmdLineResult {
 };
 
 //----------------------------------------------------------------------------------------
-//
+// The callback defnition for the packet parser. The callback function is called when a
+// complete valid packet is received.
 //
 //----------------------------------------------------------------------------------------
-constexpr int MAX_FILE_PATH_SIZE = 256;
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+typedef void (*PacketCallback)( const uint8_t *data, unsigned length, void *uData );
+
+#ifdef __cplusplus
+}
+#endif
 
 //----------------------------------------------------------------------------------------
 // Function prototypes. We declare them here so every file can use them. Local 
@@ -106,8 +111,34 @@ constexpr int MAX_FILE_PATH_SIZE = 256;
 //----------------------------------------------------------------------------------------
 CmdLineResult   processCmdLineOptions( int argc, char *argv[ ] );
 
-const char      *getSourceFile( );
+const char      *getInFile( );
 const char      *getLogFile( );
-const char      *getObjectFile( );
-const char      *getAsmFile( );
 bool            getVerboseFlag( );
+bool            getDebugModeFlag( );
+bool            getLogModeFlag( );
+
+//----------------------------------------------------------------------------------------
+// Input file processing.
+//
+//----------------------------------------------------------------------------------------
+bool serialOpen( const char *device );
+void serialClose( void );
+bool serialGetByte( uint8_t *byte );
+
+//----------------------------------------------------------------------------------------
+// Data Stream processing.
+//
+//----------------------------------------------------------------------------------------
+void parserInit( PacketCallback callback, void *uData );
+void parserPutByte( uint8_t byte );
+
+//----------------------------------------------------------------------------------------
+// Data display functions.
+//
+//----------------------------------------------------------------------------------------
+void packetHandler( const uint8_t *data, unsigned length, void *context );
+
+//----------------------------------------------------------------------------------------
+// 
+//
+//----------------------------------------------------------------------------------------
