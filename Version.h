@@ -34,7 +34,7 @@ const char MONITOR_GIT_BRANCH[ ] = "main";
 const int  MONITOR_BUILD_ID = 1;
 
 #if __APPLE__
-const bool MONITOR_ON_APPLE = true;
+constexpr bool MONITOR_ON_APPLE = true;
 #else
-const bool MONITOR_ON_APPLE = false;
+constexpr bool MONITOR_ON_APPLE = false;
 #endif
