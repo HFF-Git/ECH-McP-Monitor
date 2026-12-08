@@ -1,15 +1,15 @@
 //----------------------------------------------------------------------------------------
 //
-//  ECH-Mcp-Monitor - Packet Parser
+//  ECH-McP-Monitor - Packet Parser
 //
 //----------------------------------------------------------------------------------------
-// The packet parser is a state machine that receives bytes from the serial line and
-// assembles them into packets. When a complete packet is received, the parser calls
-// the registered callback function.
+// The packet parser is a state machine that receives bytes from the serial 
+//line and assembles them into packets. When a complete packet is received, the
+// parser calls the registered callback function.
 //
 //----------------------------------------------------------------------------------------
 //
-//  ECH-Mcp-Monitor - Packet Parser
+//  ECH-McP-Monitor - Packet Parser
 // Copyright (C) 2020 - 2026 Helmut Fieres
 //
 // This program is free software: you can redistribute it and/or modify it under
@@ -27,12 +27,12 @@
 
 
 //----------------------------------------------------------------------------------------
-// McP Packet definition. Each packet starts witha header byte that defines the packet 
-// type. The second byte is the length of the payload. For some packets there are two
-// bytes representing the "Fahrregler" values befoee the actual payload data. These bytes
-// are not part ofthe length. Fially, the payload data follows. The last byte is the 
-// checksum. The checksum is calculated as an XOR of all bytes except the checksum 
-// itself.
+// McP Packet definition. Each packet starts with a header byte that defines 
+// the packet type. The second byte is the length of the payload. For some 
+// packets there are two bytes representing the "Fahrtregler" values before 
+// the actual payload data. These bytes are not part of the length. Finally, 
+// the payload data follows. The last byte is the checksum. The checksum is 
+// calculated as an XOR of all bytes except the checksum itself.
 //
 // GeneralPacket format:
 //
@@ -88,15 +88,15 @@ namespace {
 //----------------------------------------------------------------------------------------
 // The parser state machine has three states:
 // 
-// - STATE_SCAN:   Scan for a valid packet type. Discard all bytes until a valid.
-//                 packet type is found. Then go to STATE_LENGTH.
+// - STATE_SCAN:    Scan for a valid packet type. Discard all bytes until a 
+//                  valid packet type is found. Then go to STATE_LENGTH.
 //
-// - STATE_LENGTH: Read the length byte. Calculate the total packet length. If the
-//                 length is invalid, discard the packet type byte and go back to
-//                 STATE_SCAN. Otherwise go to STATE_DATA.
+// - STATE_LENGTH:  Read the length byte. Calculate the total packet length. 
+//                  If the length is invalid, discard the packet type byte and
+//                  go back to STATE_SCAN. Otherwise go to STATE_DATA.
 //
-// - STATE_DATA:   Read the remaining bytes of the packet. If the checksum is valid
-//                 call the callback function. Then go back to STATE_SCAN.
+// - STATE_DATA:    Read the remaining bytes of the packet. If the checksum is 
+//                  valid call the callback function. Then go back to STATE_SCAN.
 //
 //----------------------------------------------------------------------------------------
 enum ParserState { 
@@ -107,11 +107,11 @@ enum ParserState {
 };
 
 //----------------------------------------------------------------------------------------
-// The parser variables local to this file. In general, we have a ring buffer that is 
-// fed with bytes received. The parser state machine processes the bytes in the buffer.
-// When a complete packet is received, the registered callback function is called. 
-// The callback function is passed the packet data, the length of the packet and a user 
-// data pointer.
+// The parser variables local to this file. In general, we have a ring buffer 
+// that is fed with bytes received. The parser state machine processes the bytes
+// in the buffer. When a complete packet is received, the registered callback 
+//function is called. The callback function is passed the packet data, the 
+// length of the packet and a user data pointer.
 //
 //----------------------------------------------------------------------------------------
 constexpr size_t    RX_BUFFER_SIZE = 256;
@@ -164,8 +164,8 @@ bool putByte( uint8_t byte ) {
 }
 
 //----------------------------------------------------------------------------------------
-// "validate" the checksum of a packet in the receive buffer. The length of the packet is
-// given by len. The checksum is the last byte of the packet.
+// "validate" the checksum of a packet in the receive buffer. The length of 
+// the packet is given by len. The checksum is the last byte of the packet.
 //
 //----------------------------------------------------------------------------------------
 bool validateCheckSum( unsigned len ) {
@@ -178,8 +178,8 @@ bool validateCheckSum( unsigned len ) {
 
 //----------------------------------------------------------------------------------------
 // "isValidPacketType" checks if the given type is a valid packet type. For a 
-// valid packet type, we also return the numbr of bytes not counted in the lentgh 
-// of the packet. This are typically the "Fahrtregler" bytes.
+// valid packet type, we also return the number of bytes not counted in the 
+// length of the packet. This are typically the "Fahrtregler" bytes.
 //
 //----------------------------------------------------------------------------------------
 bool isValidPacketType( uint8_t type, unsigned *specialLen ) {
@@ -195,7 +195,7 @@ bool isValidPacketType( uint8_t type, unsigned *specialLen ) {
 }
 
 //----------------------------------------------------------------------------------------
-//
+// "getPacketLength" returns the total length of a packet  its type and length.
 //
 //----------------------------------------------------------------------------------------
 unsigned getPacketLength( uint8_t type, uint8_t len ) {
@@ -234,7 +234,7 @@ void parserStateMachine( ) {
 
             case STATE_LENGTH: {
 
-                if ( pCount < 2 ) return; // not enoough bytes
+                if ( pCount < 2 ) return; // not enough bytes
 
                 packetLen = getPacketLength( peekByte( 0 ), peekByte( 1 ));
 
@@ -277,7 +277,8 @@ void parserStateMachine( ) {
 
 
 //----------------------------------------------------------------------------------------
-// 
+// Setup the packet parser data structures and register the callback function.
+// The callback function is called when a complete valid packet is received. 
 //
 //----------------------------------------------------------------------------------------
 void parserInit( PacketCallback callback, void *uData ) {
@@ -291,19 +292,32 @@ void parserInit( PacketCallback callback, void *uData ) {
 }
 
 //----------------------------------------------------------------------------------------
-// "put" a byte into the receive buffer and process it.
+// "parserProcessBytes" is the routine that retrieves the bytes from the input 
+// file and passes them to the state machine.
 //
 //----------------------------------------------------------------------------------------
-void parserPutByte( uint8_t byte ) {
+void parserProcessBytes ( ) {
 
-    if ( ! putByte( byte )) {
+    parserInit( packetHandler, nullptr );
 
-        pHead  = 0;
-        pCount = 0;
-        pState = STATE_SCAN;
+    while ( true ) {
 
-        return;
+        uint8_t byte;
+
+        if ( ! inFileGetByte( &byte )) {
+            
+            // ??? error ...
+            return;
+        }
+
+        if ( ! putByte( byte )) {
+
+            pHead  = 0;
+            pCount = 0;
+            pState = STATE_SCAN;
+            return;
+        }
+         
+        parserStateMachine( );
     }
-
-    parserStateMachine( );
 }

@@ -1,6 +1,6 @@
 //----------------------------------------------------------------------------------------
 //
-//  ECH-McP-Monitor - Packet Parser
+//  ECH-McP-Monitor - Data Disply
 //
 //----------------------------------------------------------------------------------------
 // ...
@@ -32,19 +32,18 @@ namespace {
 
 }; // namespace
 
-
 //----------------------------------------------------------------------------------------
-// 
+// A simple packet handler for initial debug ....
 //
 //----------------------------------------------------------------------------------------
 void packetHandler( const uint8_t *data, unsigned length, void *context ) {
 
-    printf("Received packet: %u bytes\n", length);
+    printf( "Received packet: %u bytes\n", length );
 
     for ( unsigned i = 0; i < length; i++ ) {
 
         printf( "%02X ", data[ i ] );
     }
 
-    printf("\n");
+    printf( "\n" );
 }

@@ -44,7 +44,6 @@
 #include <stdarg.h>
 #include <iostream>
 #include <fcntl.h>
-#include <sys/ioctl.h>
 #else
 #define _CRT_SECURE_NO_WARNINGS
 #define NOMINMAX
@@ -100,13 +99,7 @@ typedef void (*PacketCallback)( const uint8_t *data, unsigned length, void *uDat
 #endif
 
 //----------------------------------------------------------------------------------------
-// Function prototypes. We declare them here so every file can use them. Local 
-// functions are kept in the file anonymous name space of each file.
-//
-//----------------------------------------------------------------------------------------
-
-//----------------------------------------------------------------------------------------
-// Command line processing.
+// Function prototypes. Command line processing.
 //
 //----------------------------------------------------------------------------------------
 CmdLineResult   processCmdLineOptions( int argc, char *argv[ ] );
@@ -118,7 +111,7 @@ bool            getDebugModeFlag( );
 bool            getLogModeFlag( );
 
 //----------------------------------------------------------------------------------------
-// Input file processing.
+// Function prototypes. Input file processing.
 //
 //----------------------------------------------------------------------------------------
 bool openInFile( const char *filename );
@@ -126,14 +119,14 @@ bool inFileGetByte( uint8_t *byte );
 void closeInFile( void );
 
 //----------------------------------------------------------------------------------------
-// Data Stream processing.
+// Function prototypes. Data Stream processing.
 //
 //----------------------------------------------------------------------------------------
 void parserInit( PacketCallback callback, void *uData );
-void parserPutByte( uint8_t byte );
+void parserProcessBytes( );
 
 //----------------------------------------------------------------------------------------
-// Data display functions.
+// Function prototypes. Data display functions.
 //
 //----------------------------------------------------------------------------------------
 void packetHandler( const uint8_t *data, unsigned length, void *context );

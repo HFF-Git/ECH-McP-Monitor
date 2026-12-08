@@ -40,9 +40,9 @@ namespace {
 //----------------------------------------------------------------------------------------
 enum InputMode {
 
-    None,
-    Serial,
-    DebugFile
+    IMODE_NONE,
+    IMODE_SERIAL,
+    IMODE_DEBUG
 };
 
 //----------------------------------------------------------------------------------------
@@ -51,7 +51,7 @@ enum InputMode {
 //----------------------------------------------------------------------------------------
 int          fSerial        = -1;
 FILE         *inputFile     = nullptr;
-InputMode    inputMode      = InputMode::None;
+InputMode    inputMode      = InputMode::IMODE_NONE;
 uint8_t      inputChecksum  = 0;
 
 //----------------------------------------------------------------------------------------
@@ -77,13 +77,13 @@ bool serialOpen( const char *device ) {
 
     if ( fSerial < 0 ) {
 
-        perror("open serial port");
+        perror( "Serial port open" );
         return ( false );
     }
 
     if ( tcgetattr( fSerial, &tio ) < 0) {
 
-        perror( "tcgetattr" );
+        perror( "Serial port tcgetattr" );
         close( fSerial );
         fSerial = -1;
         return ( false );
@@ -103,7 +103,7 @@ bool serialOpen( const char *device ) {
 
     if ( tcsetattr( fSerial, TCSANOW, &tio ) < 0 ) {
 
-        perror( "tcsetattr" );
+        perror( "Serial port tcsetattr" );
         close( fSerial );
         fSerial = -1;
         return ( false );
@@ -190,11 +190,11 @@ void fileInputClose( void ) {
 // 
 // The input file format is as follows:
 //
-// # Normal packet
-// 0xA1 0x05 0x12 0x34 0x56 0xCHK
+//  # Normal packet
+//  0xA1 0x05 0x12 0x34 0x56 0xCHK
 //
-// # Another packet
-// 0xA2 0x04 0x11 0x22 0x33 0xCHK
+//  # Another packet
+//  0xA2 0x04 0x11 0x22 0x33 0xCHK
 //
 //----------------------------------------------------------------------------------------
 int fileInputReadByte( void ) {
@@ -228,17 +228,18 @@ int fileInputReadByte( void ) {
         int hi = fgetc( inputFile );
         int lo = fgetc( inputFile );
 
-       if (( !std::isxdigit(static_cast<unsigned char>( hi ))) ||
-           ( !std::isxdigit(static_cast<unsigned char>( lo ))))
-        return ( -2 );
-
+        if ( ! std::isxdigit(static_cast<unsigned char>( hi ))) return( -2 );
+        if ( ! std::isxdigit(static_cast<unsigned char>( lo ))) return( -2 );
+        
         int h = isdigit( hi ) ? hi - '0' : tolower( hi ) - 'a' + 10;
 
-        if ( hi == 'C' ) {
+        if (( hi == 'C' ) || ( hi == 'c' )) {
 
-            if ( fgetc(inputFile) != 'H' ||
-                 fgetc(inputFile) != 'K' )
-                return -2;
+            int c1 = fgetc( inputFile );
+            int c2 = fgetc( inputFile );
+
+            if (( c1 != 'H' ) && ( c1 != 'h' )) return( -2 );
+            if (( c2 != 'K' ) && ( c2 != 'k' )) return( -2 );
 
             uint8_t result = inputChecksum;
             inputChecksum  = 0;
@@ -248,8 +249,7 @@ int fileInputReadByte( void ) {
 
         int l = isdigit( lo ) ? lo - '0' : tolower( lo ) - 'a' + 10;
 
-        uint8_t result = (h << 4) | l;
-
+        uint8_t result = static_cast<uint8_t>(( h << 4 ) | l );
         inputChecksum ^= result;
 
         return ( result );
@@ -270,14 +270,14 @@ bool openInFile( const char *filename ) {
 
         if ( ! fileInputOpen( filename )) return ( false );
 
-        inputMode = InputMode::DebugFile;
+        inputMode = InputMode::IMODE_DEBUG;
          return ( true );
     }
     else {
 
         if ( ! serialOpen( filename )) return ( false );
 
-        inputMode = InputMode::Serial;
+        inputMode = InputMode::IMODE_SERIAL;
         return ( true );
     }
 }
@@ -290,12 +290,12 @@ void closeInFile( void ) {
 
     switch ( inputMode ) {
 
-        case InputMode::Serial:     serialClose( );     break;
-        case InputMode::DebugFile:  fileInputClose();   break;
+        case InputMode::IMODE_SERIAL: serialClose( );     break;
+        case InputMode::IMODE_DEBUG:  fileInputClose();   break;
         default:                                        break;
     }
 
-    inputMode = InputMode::None;
+    inputMode = InputMode::IMODE_NONE;
 }
 
 //----------------------------------------------------------------------------------------
@@ -305,13 +305,13 @@ void closeInFile( void ) {
 bool inFileGetByte( uint8_t *byte ) {
 
     if ( byte == nullptr) return ( false );
-    if ( inputMode == InputMode::None ) return ( false );
+    if ( inputMode == InputMode::IMODE_NONE ) return ( false );
 
     int b = 0;
 
-    if      ( inputMode == InputMode::Serial    )   b = serialReadByte( );
-    else if ( inputMode == InputMode::DebugFile )   b = fileInputReadByte( );
-    else                                            return ( false );
+    if      ( inputMode == InputMode::IMODE_SERIAL )   b = serialReadByte( );
+    else if ( inputMode == InputMode::IMODE_DEBUG  )   b = fileInputReadByte( );
+    else                                               return ( false );
 
     if ( b == -2 ) {
 

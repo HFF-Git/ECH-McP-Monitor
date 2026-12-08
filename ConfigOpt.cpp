@@ -3,7 +3,8 @@
 //  ECH-McP-Monitor - ConfigOpt
 //
 //----------------------------------------------------------------------------------------
-// ...
+// The McP program allows for some program options. The input file is mandatory.
+// All other options are optional input.
 //
 //----------------------------------------------------------------------------------------
 //
@@ -30,7 +31,7 @@
 namespace {
 
 //----------------------------------------------------------------------------------------
-//
+// Command line input variables.
 //
 //----------------------------------------------------------------------------------------
 constexpr int MAX_FILE_PATH_SIZE = 256;
@@ -117,14 +118,13 @@ void printHelp( ) {
 
     printVersion( );
 
-    printf( "\nUsage: ECH-McP-Monitor [options] source-file\n\n" );
+    printf( "\nUsage: ECH-McP-Monitor [options] inFile\n\n" );
 
     printf( "Options:\n" );
     printf( "  --help                 Display this help message\n" );
     printf( "  --version              Display program version\n" );
     printf( "  --verbose              Enable verbose output\n" );
     printf( "  --debug                Enable debug mode\n" );
-    printf( "  --infile=<file>        Specify input file\n" );
     printf( "  --logfile=<file>       Specify log file\n" );
 }
 
@@ -185,7 +185,7 @@ CmdLineResult processCmdLineOptions( int argc, char *argv[ ] ) {
 
             if ( opt == nullptr ) {
 
-                fprintf( stderr, "Unknown option '%s'\n", arg );
+                fprintf( stderr, "Unknown option\"'%s'\"\n", arg );
                 return( CMD_LINE_ERROR );
             }
 
@@ -267,17 +267,19 @@ CmdLineResult processCmdLineOptions( int argc, char *argv[ ] ) {
             continue;
         }
 
-        if ( inFileName[ 0 ] != '\0' ) {
+        if (inFileName[ 0 ] != '\0' ) {
 
-            fprintf( stderr, "Only one input file is allowed\n" );
-            return( CMD_LINE_ERROR );
+            fprintf(stderr, "Only one input file is allowed\n");
+            return CMD_LINE_ERROR;
         }
 
-        if ( logFileName[ 0 ] != '\0' ) {
+        if (! copyFileName( inFileName, arg ))return ( CMD_LINE_ERROR );
+    }
 
-            fprintf( stderr, "Only one log file is allowed\n" );
-            return( CMD_LINE_ERROR );
-        }
+    if (inFileName[0] == '\0') {
+
+        fprintf(stderr, "Missing input file\n");
+        return CMD_LINE_ERROR;
     }
 
     return( CMD_LINE_OK );

@@ -1,13 +1,15 @@
 //----------------------------------------------------------------------------------------
 //
-//  ECH-McP-Monitor - ...
+// ECH-McP-Monitor - Main Program
 //
 //----------------------------------------------------------------------------------------
-// ...
+// The McP monitor is a little program that analyses a stream of data bytes 
+// send from the McP hardware program to the McP manager. It is a serial 
+// protocol of data grouped in packets.
 //
 //----------------------------------------------------------------------------------------
 //
-// ECH-McP-Monitor - a ...
+// ECH-McP-Monitor - Main Program
 // Copyright (C) 2020 - 2026 Helmut Fieres
 //
 // This program is free software: you can redistribute it and/or modify it under
@@ -29,45 +31,29 @@
 #include "ECH-McP-Monitor.h"
 
 //----------------------------------------------------------------------------------------
-//
-//
-//----------------------------------------------------------------------------------------
-void processBytes ( ) {
-
-
-    // open serial line ( or debug ) 
-
-    parserInit( packetHandler, nullptr );
-
-    while ( true ) {
-
-        uint8_t byte;
-
-        if ( ! inFileGetByte( &byte )) {
-            
-            return;
-        }
-        
-        parserPutByte( byte );
-    }
-}
-
-//----------------------------------------------------------------------------------------
 // Main entry point. 
 //
 //----------------------------------------------------------------------------------------
-
 int main( int argc, char *argv[ ] ) {
 
-     CmdLineResult rStat = processCmdLineOptions( argc, argv );
+    CmdLineResult rStat = processCmdLineOptions( argc, argv );
     if ( rStat != CMD_LINE_OK ) return( 1 );
 
-    // ??? open serial line here ? 
-    // ??? or handle debug mode...
+    if ( openInFile( getInFile( ))) {
 
-    processBytes( );
+        if ( getVerboseFlag( )) {
 
-    // ??? close serial line here ?
+            fprintf( stderr, "Start processing\n" );
+        }
+
+        parserProcessBytes( );
+        closeInFile( );
+    }
+    else {
+
+        fprintf( stderr, "Failed to open input file: \"%s\"\n", getInFile( ));
+        return( 1 );
+    }
 
     return( 0 );
 }
