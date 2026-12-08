@@ -3,10 +3,10 @@
   "configurations": [
 
     {
-      "name": "Debug ECH-Mcp-Monitor",
+      "name": "Debug ECH-McP-Monitor",
       "type": "cppdbg",
       "request": "launch",
-      "program": "${workspaceFolder}/bin/ECH-Mcp-Monitor",  // Path to the compiled executable
+      "program": "${workspaceFolder}/bin/ECH-McP-Monitor",  // Path to the compiled executable
       "args": [],
       "stopAtEntry": false,
       "cwd": "${workspaceFolder}",

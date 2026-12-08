@@ -1,13 +1,14 @@
 //----------------------------------------------------------------------------------------
 //
-//  ECH-Mcp-Monitor - ...
+//  ECH-McP-Monitor - Version file
 //
 //----------------------------------------------------------------------------------------
-// ...
+// This file just keeps tack of the version and build id. On each GIT commit
+// the BUILD_ID is incremented.
 //
 //----------------------------------------------------------------------------------------
 //
-// ECH-Mcp-Monitor - a ...
+// ECH-McP-Monitor - Version file
 // Copyright (C) 2020 - 2026 Helmut Fieres
 //
 // This program is free software: you can redistribute it and/or modify it under
