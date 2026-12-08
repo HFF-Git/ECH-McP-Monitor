@@ -1,0 +1,19 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+
+    {
+      "name": "Debug ECH-Mcp-Monitor",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/bin/ECH-Mcp-Monitor",  // Path to the compiled executable
+      "args": [],
+      "stopAtEntry": false,
+      "cwd": "${workspaceFolder}",
+      "environment": [],
+      "externalConsole": true,    // Opens a separate terminal window for input/output
+      "MIMode": "lldb",           // Use "gdb" on Linux, "lldb" on macOS; on Windows, defaults to "cppvsdbg"
+      "preLaunchTask": "build"   // Optional: runs build task before debugging
+    },
+  ]
+}

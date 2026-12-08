@@ -1,13 +1,13 @@
 //----------------------------------------------------------------------------------------
 //
-//  ECH-Mcp-Monitor - Packet Parser
+//  ECH-McP-Monitor - Packet Parser
 //
 //----------------------------------------------------------------------------------------
 // ...
 //
 //----------------------------------------------------------------------------------------
 //
-//  ECH-Mcp-Monitor - Packet Parser
+//  ECH-McP-Monitor - Packet Parser
 // Copyright (C) 2020 - 2026 Helmut Fieres
 //
 // This program is free software: you can redistribute it and/or modify it under
