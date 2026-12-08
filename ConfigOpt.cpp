@@ -1,13 +1,13 @@
 //----------------------------------------------------------------------------------------
 //
-//  ECH-Mcp-Monitor - ConfigOpt
+//  ECH-McP-Monitor - ConfigOpt
 //
 //----------------------------------------------------------------------------------------
 // ...
 //
 //----------------------------------------------------------------------------------------
 //
-// ECH-Mcp-Monitor - ConfigOpt
+// ECH-McP-Monitor - ConfigOpt
 // Copyright (C) 2020 - 2026 Helmut Fieres
 //
 // This program is free software: you can redistribute it and/or modify it under
@@ -69,7 +69,7 @@ struct CmdLineOptions {
 };
 
 //----------------------------------------------------------------------------------------
-// Program paramaters and options. 
+// Program parameters and options. 
 //
 //----------------------------------------------------------------------------------------
 const CmdLineOptions optionTable[ ] = {
@@ -105,7 +105,7 @@ bool copyFileName( char *dest, const char *src ) {
 //----------------------------------------------------------------------------------------
 void printVersion( ) {
 
-    printf( "ECH-Mcp-Monitor Version %s, Build ID %d\n",
+    printf( "ECH-McP-Monitor Version %s, Build ID %d\n",
             MONITOR_VERSION, MONITOR_BUILD_ID );
 }
 
@@ -117,7 +117,7 @@ void printHelp( ) {
 
     printVersion( );
 
-    printf( "\nUsage: ECH-Mcp-Monitor [options] source-file\n\n" );
+    printf( "\nUsage: ECH-McP-Monitor [options] source-file\n\n" );
 
     printf( "Options:\n" );
     printf( "  --help                 Display this help message\n" );

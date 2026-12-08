@@ -1,13 +1,13 @@
 //----------------------------------------------------------------------------------------
 //
-//  ECH-Mcp-Monitor - a ...
+//  ECH-McP-Monitor - a ...
 //
 //----------------------------------------------------------------------------------------
 // ...
 //
 //----------------------------------------------------------------------------------------
 //
-// ECH-Mcp-Monitor - a ...
+// ECH-McP-Monitor - a ...
 // Copyright (C) 2020 - 2026 Helmut Fieres
 //
 // This program is free software: you can redistribute it and/or modify it under
@@ -85,8 +85,8 @@ enum CmdLineResult {
 };
 
 //----------------------------------------------------------------------------------------
-// The callback defnition for the packet parser. The callback function is called when a
-// complete valid packet is received.
+// The callback definition for the packet parser. The callback function is 
+// called when a complete valid packet is received.
 //
 //----------------------------------------------------------------------------------------
 #ifdef __cplusplus
@@ -121,9 +121,9 @@ bool            getLogModeFlag( );
 // Input file processing.
 //
 //----------------------------------------------------------------------------------------
-bool serialOpen( const char *device );
-void serialClose( void );
-bool serialGetByte( uint8_t *byte );
+bool openInFile( const char *filename );
+bool inFileGetByte( uint8_t *byte );
+void closeInFile( void );
 
 //----------------------------------------------------------------------------------------
 // Data Stream processing.

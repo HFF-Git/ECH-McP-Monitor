@@ -1,13 +1,13 @@
 //----------------------------------------------------------------------------------------
 //
-//  ECH-Mcp-Monitor - ...
+//  ECH-McP-Monitor - ...
 //
 //----------------------------------------------------------------------------------------
 // ...
 //
 //----------------------------------------------------------------------------------------
 //
-// ECH-Mcp-Monitor - a ...
+// ECH-McP-Monitor - a ...
 // Copyright (C) 2020 - 2026 Helmut Fieres
 //
 // This program is free software: you can redistribute it and/or modify it under
@@ -43,7 +43,7 @@ void processBytes ( ) {
 
         uint8_t byte;
 
-        if ( ! serialGetByte( &byte )) {
+        if ( ! inFileGetByte( &byte )) {
             
             return;
         }
@@ -62,7 +62,7 @@ int main( int argc, char *argv[ ] ) {
      CmdLineResult rStat = processCmdLineOptions( argc, argv );
     if ( rStat != CMD_LINE_OK ) return( 1 );
 
-    // ??? open sertial line here ? 
+    // ??? open serial line here ? 
     // ??? or handle debug mode...
 
     processBytes( );
