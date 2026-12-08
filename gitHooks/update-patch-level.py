@@ -1,9 +1,9 @@
-#-------------------------------------------------------------------------------------------------------------
-# Simple program to update the GIT branch and patch level in the VCPU32 Version.h file. Every time we
-# commit to Git, the patch level is increased. Also. we retrive the current GIt branch and update the
-# GIT branch name. Both data items are displayed when teh simulator starts.
+#-----------------------------------------------------------------------------------------
+# Simple program to update the GIT branch and patch level in the Version.h file. Every 
+# time we commit to Git, the patch level is increased. Also. we retrive the current GIT 
+# branch and update the GIT branch name.
 #
-#-------------------------------------------------------------------------------------------------------------
+#-----------------------------------------------------------------------------------------
 import re
 import sys
 import subprocess
@@ -30,9 +30,9 @@ def increment_patch_level(line):
 # Function to update the GIT branch
 
 def update_git_branch(line, branch_name):
-    match = re.search(r'const\s+char\s+SIM_GIT_BRANCH\s*\[\s*]\s*=\s*".*?";', line)
+    match = re.search(r'const\s+char\s+MONITOR_GIT_BRANCH\s*\[\s*]\s*=\s*".*?";', line)
     if match:
-        updated_line = f'const char SIM_GIT_BRANCH[ ] = "{branch_name}";\n'
+        updated_line = f'const char MONITOR_GIT_BRANCH[ ] = "{branch_name}";\n'
         return updated_line
     return line
 

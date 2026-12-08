@@ -36,7 +36,7 @@ python3 "$SCRIPT_PATH" "$VERSION_FILE"
 # Stage the modified version file
 git add "$VERSION_FILE"
 
-echo "BUILD_ID updated in Version.h."
+echo "MONITOR_BUILD_ID updated in Version.h."
 
 # Allow the commit to proceed
 exit 0
