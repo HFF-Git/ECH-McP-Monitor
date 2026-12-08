@@ -1,8 +1,9 @@
 #!/bin/sh
 # -----------------------------------------------------------------------------------
-# Automatically increment PATCH_LEVEL in T64-SimVersion.h when committing.
+# Automatically increment MONITOR_BUILD_ID in Version.h when committing.
 #
-# You need to copy this script to the git hooks directory and set it to executable.
+# You need to copy this script to the git hooks directory and set it 
+# to executable.
 #
 # -----------------------------------------------------------------------------------
 
