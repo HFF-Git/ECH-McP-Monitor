@@ -25,7 +25,6 @@
 //----------------------------------------------------------------------------------------
 #include "ECH-McP-Monitor.h"
 
-
 //----------------------------------------------------------------------------------------
 // McP Packet definition. Each packet starts with a header byte that defines 
 // the packet type. The second byte is the length of the payload. For some 
@@ -220,6 +219,8 @@ void parserStateMachine( ) {
 
             case STATE_SCAN: {
 
+                fprintf( stderr, "Scan...\n" );
+
                 while (( pCount > 0 ) && 
                        ( ! isValidPacketType( peekByte( 0 ), &packetLen ))) {
 
@@ -233,6 +234,8 @@ void parserStateMachine( ) {
             } break;
 
             case STATE_LENGTH: {
+
+                fprintf( stderr, "Length...\n" );
 
                 if ( pCount < 2 ) return; // not enough bytes
 
@@ -248,6 +251,8 @@ void parserStateMachine( ) {
             } break;
 
             case STATE_DATA: {
+
+                fprintf( stderr, "Data...\n" );
 
                 if ( pCount < packetLen ) return; // need more bytes
 
@@ -309,6 +314,8 @@ void parserProcessBytes ( ) {
             // ??? error ...
             return;
         }
+
+        fprintf( stderr, "Got: 0x%2x\n", byte );
 
         if ( ! putByte( byte )) {
 

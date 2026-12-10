@@ -48,12 +48,11 @@ int main( int argc, char *argv[ ] ) {
 
         parserProcessBytes( );
         closeInFile( );
+        return( 0 );
     }
     else {
 
         fprintf( stderr, "Failed to open input file: \"%s\"\n", getInFile( ));
         return( 1 );
     }
-
-    return( 0 );
 }

@@ -164,7 +164,7 @@ bool fileInputOpen( const char *filename ) {
 
     inputChecksum = 0;
     inputFile     = fopen( filename, "r" );
-    return ( inputFile != NULL );
+    return ( inputFile != nullptr );
 }
 
 //----------------------------------------------------------------------------------------
@@ -199,14 +199,15 @@ void fileInputClose( void ) {
 //----------------------------------------------------------------------------------------
 int fileInputReadByte( void ) {
 
-    if ( ! inputFile ) return -2;
+    fprintf( stderr, "file input ...\n" );
+
+    if ( ! inputFile ) return ( -2 );
 
     while ( true ) {
 
-        int c = fgetc(inputFile);
+        int c = fgetc( inputFile );
 
-        if ( c == EOF )
-            return ferror( inputFile ) ? -2 : -1;
+        if ( c == EOF ) return ( ferror( inputFile ) ? -2 : -1 );
 
         if ( std::isspace( static_cast<unsigned char>( c ))) continue;
 
@@ -222,37 +223,28 @@ int fileInputReadByte( void ) {
         if ( c != '0' ) return ( -2 );
 
         c = fgetc( inputFile );
-
         if (( c != 'x' ) && ( c != 'X' )) return ( -2 );
 
         int hi = fgetc( inputFile );
         int lo = fgetc( inputFile );
 
-        if ( ! std::isxdigit(static_cast<unsigned char>( hi ))) return( -2 );
-        if ( ! std::isxdigit(static_cast<unsigned char>( lo ))) return( -2 );
-        
-        int h = isdigit( hi ) ? hi - '0' : tolower( hi ) - 'a' + 10;
+        if (( isxdigit( hi )) && ( isxdigit( lo ))) {
 
-        if (( hi == 'C' ) || ( hi == 'c' )) {
+            int h = isdigit( hi ) ? hi - '0' : tolower( hi ) - 'a' + 10;
+            int l = isdigit( lo ) ? lo - '0' : tolower( lo ) - 'a' + 10;
 
-            int c1 = fgetc( inputFile );
-            int c2 = fgetc( inputFile );
-
-            if (( c1 != 'H' ) && ( c1 != 'h' )) return( -2 );
-            if (( c2 != 'K' ) && ( c2 != 'k' )) return( -2 );
+            uint8_t result = static_cast<uint8_t>(( h << 4 ) | l );
+            inputChecksum ^= result;
+            return ( result );
+        }
+        else if ((( hi == 'C' ) || ( hi == 'c' )) &&
+                 (( lo == 'S' ) || ( lo == 's' ))) {
 
             uint8_t result = inputChecksum;
             inputChecksum  = 0;
-
             return ( result );
         }
-
-        int l = isdigit( lo ) ? lo - '0' : tolower( lo ) - 'a' + 10;
-
-        uint8_t result = static_cast<uint8_t>(( h << 4 ) | l );
-        inputChecksum ^= result;
-
-        return ( result );
+        else return ( -2 );
     }
 }
 
@@ -264,14 +256,12 @@ int fileInputReadByte( void ) {
 //----------------------------------------------------------------------------------------
 bool openInFile( const char *filename ) {
 
-    closeInFile( );
-
     if ( getDebugModeFlag( )) {     
 
         if ( ! fileInputOpen( filename )) return ( false );
 
         inputMode = InputMode::IMODE_DEBUG;
-         return ( true );
+        return ( true );
     }
     else {
 
@@ -315,7 +305,7 @@ bool inFileGetByte( uint8_t *byte ) {
 
     if ( b == -2 ) {
 
-        fprintf(stderr, "Input file read error\n");
+        fprintf( stderr, "Input file read error\n");
         return ( false );
     }
     else if ( b == -1 ) {

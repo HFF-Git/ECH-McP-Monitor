@@ -1,13 +1,12 @@
 {
   "version": "0.2.0",
   "configurations": [
-
     {
       "name": "Debug ECH-McP-Monitor",
       "type": "cppdbg",
       "request": "launch",
       "program": "${workspaceFolder}/bin/ECH-McP-Monitor",  // Path to the compiled executable
-      "args": [],
+      "args": ["TestFile", "--debug", "--verbose"],
       "stopAtEntry": false,
       "cwd": "${workspaceFolder}",
       "environment": [],
