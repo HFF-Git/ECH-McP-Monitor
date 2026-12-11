@@ -42,7 +42,7 @@ void packetHandler( const uint8_t *data, unsigned length, void *context ) {
 
     for ( unsigned i = 0; i < length; i++ ) {
 
-        printf( "%02X ", data[ i ] );
+        printf( "0x%02X ", data[ i ] );
     }
 
     printf( "\n" );

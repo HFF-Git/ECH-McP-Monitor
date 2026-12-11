@@ -84,6 +84,8 @@
 //----------------------------------------------------------------------------------------
 namespace {
 
+constexpr bool debugParser = true;
+
 //----------------------------------------------------------------------------------------
 // The parser state machine has three states:
 // 
@@ -215,11 +217,11 @@ void parserStateMachine( ) {
 
     while ( true ) {
 
+        if ( debugParser ) fprintf( stderr, "State: %d\n", pState );
+
         switch ( pState ) {
 
             case STATE_SCAN: {
-
-                fprintf( stderr, "Scan...\n" );
 
                 while (( pCount > 0 ) && 
                        ( ! isValidPacketType( peekByte( 0 ), &packetLen ))) {
@@ -228,14 +230,11 @@ void parserStateMachine( ) {
                 }
 
                 if ( pCount < 1 ) return; // no bytes
-
                 pState = STATE_LENGTH;
 
             } break;
 
             case STATE_LENGTH: {
-
-                fprintf( stderr, "Length...\n" );
 
                 if ( pCount < 2 ) return; // not enough bytes
 
@@ -251,8 +250,6 @@ void parserStateMachine( ) {
             } break;
 
             case STATE_DATA: {
-
-                fprintf( stderr, "Data...\n" );
 
                 if ( pCount < packetLen ) return; // need more bytes
 
@@ -314,8 +311,6 @@ void parserProcessBytes ( ) {
             // ??? error ...
             return;
         }
-
-        fprintf( stderr, "Got: 0x%2x\n", byte );
 
         if ( ! putByte( byte )) {
 

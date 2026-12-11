@@ -199,8 +199,6 @@ void fileInputClose( void ) {
 //----------------------------------------------------------------------------------------
 int fileInputReadByte( void ) {
 
-    fprintf( stderr, "file input ...\n" );
-
     if ( ! inputFile ) return ( -2 );
 
     while ( true ) {

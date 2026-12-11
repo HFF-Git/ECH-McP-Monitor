@@ -39,6 +39,8 @@ int main( int argc, char *argv[ ] ) {
     CmdLineResult rStat = processCmdLineOptions( argc, argv );
     if ( rStat != CMD_LINE_OK ) return( 1 );
 
+    int pStat = 0;
+
     if ( openInFile( getInFile( ))) {
 
         if ( getVerboseFlag( )) {
@@ -48,11 +50,19 @@ int main( int argc, char *argv[ ] ) {
 
         parserProcessBytes( );
         closeInFile( );
-        return( 0 );
+        pStat = 0;
     }
     else {
 
         fprintf( stderr, "Failed to open input file: \"%s\"\n", getInFile( ));
-        return( 1 );
+        pStat = 1;
     }
+
+    if ( getDebugModeFlag( )) {
+
+            fprintf( stdout, "hit any key to terminate..." );
+            fgetc( stdin );
+    }
+
+    return( pStat );
 }
