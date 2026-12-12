@@ -3,12 +3,13 @@
 //  ECH-McP-Monitor - Data Display
 //
 //----------------------------------------------------------------------------------------
-// ...
+// "DataDisplay" contains the code for producing the display of the data. We 
+// create a nice graphical window and display the trains and block data.
 //
 //----------------------------------------------------------------------------------------
 //
-//  ECH-McP-Monitor - Packet Parser
-// Copyright (C) 2020 - 2026 Helmut Fieres
+// ECH-McP-Monitor - Packet Parser
+// Copyright (C) 2026 - 2027 Helmut Fieres
 //
 // This program is free software: you can redistribute it and/or modify it under
 // the terms of the GNU General Public License as published by the Free Software

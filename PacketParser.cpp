@@ -9,8 +9,8 @@
 //
 //----------------------------------------------------------------------------------------
 //
-//  ECH-McP-Monitor - Packet Parser
-// Copyright (C) 2020 - 2026 Helmut Fieres
+// ECH-McP-Monitor - Packet Parser
+// Copyright (C) 2026 - 2027 Helmut Fieres
 //
 // This program is free software: you can redistribute it and/or modify it under
 // the terms of the GNU General Public License as published by the Free Software
@@ -28,10 +28,11 @@
 //----------------------------------------------------------------------------------------
 // McP Packet definition. Each packet starts with a header byte that defines 
 // the packet type. The second byte is the length of the payload. For some 
-// packets there are two bytes representing the "Fahrtregler" values before 
-// the actual payload data. These bytes are not part of the length. Finally, 
-// the payload data follows. The last byte is the checksum. The checksum is 
-// calculated as an XOR of all bytes except the checksum itself.
+// packet types there are two bytes representing the "Fahrtregler" values 
+// before the actual payload data. These bytes are not part of the length. 
+// 
+// Finally, the payload data follows. The last byte is the checksum. The 
+// checksum is calculated as an XOR of all bytes except the checksum itself.
 //
 // GeneralPacket format:
 //
@@ -54,25 +55,25 @@
 //   22  -> 2 special bytes
 //   25  -> no special bytes
 //
-//  Fahrreglerdaten, K18.
+// Fahrreglerdaten, K18.
 //     
 //  : 18  :  4 : FRL : FRH : FD1 : FD2 : FD3 : FD4 : CHK : 
 //  : 18  :  8 : FRL : FRH : FD1 : FD2 : FD3 : FD4 : FD5 : FD6 : FD7 : FD8 : CHK : 
 //
-//  Fahrreglerdaten.
+// Fahrreglerdaten.
 //
 //  : 19  : 23 : FRL : FRH :       ...        : CHK :
 //
-//  Fahrreglerdaten, K22.
+// Fahrreglerdaten, K22.
 //
 //  : 22 :  3 : FRL : FRH : FD1 : FD2 : FD3 : FD4 : CHK :  ??? 3 or 5 ?
 //  : 22 :  n : FRL : FRH : FD1 : FD2 : FD3 : FD4 : ...       : CHK :
 //
-//  Fahrreglernamen.
+// Fahrreglernamen.
 //
 //  : 20 : 28 : FRL : FRH :  14 bytes Lok, 14 bytes Zug       : CHK :
 //
-//  Aktuelle Modellzeit.
+// Aktuelle Modellzeit.
 //
 //  : 25 :  4 : Z0  : Z1  : Z2  : Z3  : CHK :
 //
@@ -128,7 +129,7 @@ PacketCallback      pCallback;
 void                *pUserData;
 
 //----------------------------------------------------------------------------------------
-// "peek" a byte from the receive buffer without removing it.
+// "peek" at a byte from the receive buffer without removing it.
 //
 //----------------------------------------------------------------------------------------
 uint8_t peekByte( unsigned offset ) {
@@ -137,7 +138,7 @@ uint8_t peekByte( unsigned offset ) {
 }
 
 //----------------------------------------------------------------------------------------
-// "discard" bytes from the receive buffer.
+// "discard" n bytes from the receive buffer.
 //
 //----------------------------------------------------------------------------------------
 void discardBytes( unsigned n ) {
@@ -203,13 +204,25 @@ unsigned getPacketLength( uint8_t type, uint8_t len ) {
 
     unsigned specialLen = 0;
 
-    if ( !isValidPacketType( type, &specialLen )) return( 0 );
+    if ( !isValidPacketType( type, &specialLen )) return( 2 );
 
     return( len + specialLen + 3 ); // type + length + special + payload + checksum
 }
 
 //----------------------------------------------------------------------------------------
+// The heart of packet recognition is the parser state machine. It is fed with
+// bytes received. We scan until a valid header byte is recognized. The next
+// state is then to receive the length byte. With this information we can 
+// compute the actual length of the data packet and continue to receive date 
+// bytes. The last byte is the checksum byte. We compare it to the bytes in the 
+// packet assembled. When the checksum matches, a callback to handle the received
+// packet is invoked.
 //
+// When the checksum does not match, the packet is not valid. We need to restart
+// the parsing process from the byte after the header byte, which will simply
+// scan for the next header byte in the buffer to sync again. If there is no
+// header byte, we just return and the next incoming byte starts the process
+// all over again.
 //
 //
 //----------------------------------------------------------------------------------------
@@ -229,14 +242,14 @@ void parserStateMachine( ) {
                     discardBytes( 1 );   
                 }
 
-                if ( pCount < 1 ) return; // no bytes
+                if ( pCount < 1 ) return; // no bytes in ring buffer
                 pState = STATE_LENGTH;
 
             } break;
 
             case STATE_LENGTH: {
 
-                if ( pCount < 2 ) return; // not enough bytes
+                if ( pCount < 2 ) return; // not enough bytes in ring buffer
 
                 packetLen = getPacketLength( peekByte( 0 ), peekByte( 1 ));
 
@@ -259,15 +272,16 @@ void parserStateMachine( ) {
 
                         tmpBuf[ i ] = peekByte( i );
                     }
+
+                    discardBytes( packetLen );
+
+                    if ( pCallback != nullptr ) {
+
+                        pCallback( tmpBuf, packetLen, pUserData );
+                    }
                 }
-
-                discardBytes( packetLen );
-
-                if ( pCallback != nullptr ) {
-
-                    pCallback( tmpBuf, packetLen, pUserData );
-                }
-
+                else discardBytes( packetLen - 1 );
+                    
                 pState = STATE_SCAN;
 
             } break;

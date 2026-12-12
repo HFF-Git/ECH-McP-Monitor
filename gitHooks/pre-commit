@@ -11,7 +11,7 @@
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 
 # Path to the Python script
-SCRIPT_PATH="$REPO_ROOT/gitHooks/update-patch-level.py"
+SCRIPT_PATH="$REPO_ROOT/gitHooks/update-build-id.py"
 
 # Directory containing version.h and source files
 SOURCE_DIR="ECH-McP-Monitor"
@@ -24,14 +24,14 @@ FILES_TO_UPDATE=$(git diff --name-only --diff-filter=AM -- "$SOURCE_DIR")
 STAGED_FILES=$(git diff --cached --name-only --diff-filter=AM -- "$SOURCE_DIR")
 
 if [ -z "$FILES_TO_UPDATE" ] && [ -z "$STAGED_FILES" ]; then
-    echo "No changes detected in $SOURCE_DIR. Skipping patch level update."
+    echo "No changes detected in $SOURCE_DIR. Skipping build id update."
     exit 0
 fi
 
 # Version file path
 VERSION_FILE="$REPO_ROOT/Version.h"
 
-# Update the patch level using Python
+# Update the build id using Python
 python3 "$SCRIPT_PATH" "$VERSION_FILE"
 
 # Stage the modified version file

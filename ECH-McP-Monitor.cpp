@@ -5,12 +5,16 @@
 //----------------------------------------------------------------------------------------
 // The McP monitor is a little program that analyses a stream of data bytes 
 // send from the McP hardware program to the McP manager. It is a serial 
-// protocol of data grouped in packets.
+// protocol of data grouped in packets. The recognized packets are passed to a 
+// packet analyzer callback.
+//
+// For debugging purposes, the input could also come from an ascii input file.
+// See the "inFileCom" file for more details.
 //
 //----------------------------------------------------------------------------------------
 //
 // ECH-McP-Monitor - Main Program
-// Copyright (C) 2020 - 2026 Helmut Fieres
+// Copyright (C) 2026 - 2027 Helmut Fieres
 //
 // This program is free software: you can redistribute it and/or modify it under
 // the terms of the GNU General Public License as published by the Free Software
@@ -39,9 +43,9 @@ int main( int argc, char *argv[ ] ) {
     CmdLineResult rStat = processCmdLineOptions( argc, argv );
     if ( rStat != CMD_LINE_OK ) return( 1 );
 
-    int pStat = 0;
+    bool pStat = openInFile( getInFile( ));
 
-    if ( openInFile( getInFile( ))) {
+    if ( pStat ) {
 
         if ( getVerboseFlag( )) {
 
@@ -50,12 +54,6 @@ int main( int argc, char *argv[ ] ) {
 
         parserProcessBytes( );
         closeInFile( );
-        pStat = 0;
-    }
-    else {
-
-        fprintf( stderr, "Failed to open input file: \"%s\"\n", getInFile( ));
-        pStat = 1;
     }
 
     if ( getDebugModeFlag( )) {
@@ -64,5 +62,5 @@ int main( int argc, char *argv[ ] ) {
             fgetc( stdin );
     }
 
-    return( pStat );
+    return( pStat ? 0 : 1 );
 }

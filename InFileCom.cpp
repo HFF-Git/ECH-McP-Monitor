@@ -12,7 +12,7 @@
 //----------------------------------------------------------------------------------------
 //
 // ECH-McP-Monitor - File Input Processing
-// Copyright (C) 2020 - 2026 Helmut Fieres
+// Copyright (C) 2026 - 2027 Helmut Fieres
 //
 // This program is free software: you can redistribute it and/or modify it under
 // the terms of the GNU General Public License as published by the Free Software
@@ -128,7 +128,7 @@ void serialClose( void ) {
 
 //----------------------------------------------------------------------------------------
 // Read a single byte from the serial port. Return -2 on error, -1 on EOF, or 
-// the byte value ( 0-255 ).
+// the byte value ( 0 - 255 ).
 //
 //----------------------------------------------------------------------------------------
 static int serialReadByte( void ) {
@@ -140,7 +140,7 @@ static int serialReadByte( void ) {
 
     do {
         n = read( fSerial, &byte, 1 );
-    } while ((n < 0) && (errno == EINTR));
+    } while (( n < 0 ) && ( errno == EINTR ));
 
     if ( n == 1 ) return( byte );
 
@@ -154,16 +154,24 @@ static int serialReadByte( void ) {
 // format.
 //
 //----------------------------------------------------------------------------------------
-bool fileInputOpen( const char *filename ) {
+bool fileInputOpen( const char *fileName ) {
 
-   if ( inputFile ) {
+    if ( fileName == nullptr ) {
+
+        fprintf( stderr, "Cannot open file, no file name\n" );
+    }
+
+    if ( inputFile ) {
 
         fclose( inputFile );
         inputFile = nullptr;
     }
 
     inputChecksum = 0;
-    inputFile     = fopen( filename, "r" );
+    inputFile     = fopen( fileName, "r" );
+
+    if ( inputFile == nullptr ) perror( fileName );
+
     return ( inputFile != nullptr );
 }
 
@@ -182,11 +190,14 @@ void fileInputClose( void ) {
 
 //----------------------------------------------------------------------------------------
 // Read a single byte from the debug input file. Return -2 on error, -1 on EOF,
-// or the byte value ( 0-255 ). We add a little luxury here and allow the input
-// file to contain whitespace and comments. Finally, there is a special byte
-// "0xCHK" that is used to build the current checksum value. The checksum is 
-// computed as the XOR of all bytes read from the input file. The checksum is 
-// reset to zero after the byte is returned.
+// or the byte value ( 0 - 255 ). We add a little luxury here and allow the 
+// input file to contain whitespace and comments. EOF and errors in reading 
+// are returned as a -2.
+//
+// There is a special byte "0xCS" that is used to build the current checksum 
+// value. During normal byte processing, the received byte is XORed with the 
+// global var "inputChecksum". When a "CS" is received the checksum computed so
+// far is returned and "inputChecksum" is reset to zero. 
 // 
 // The input file format is as follows:
 //
@@ -249,7 +260,7 @@ int fileInputReadByte( void ) {
 }; // namespace
 
 //----------------------------------------------------------------------------------------
-// Open the input file.
+// Open the input file. If in debug mode we open a file, else a serial line.
 //
 //----------------------------------------------------------------------------------------
 bool openInFile( const char *filename ) {
@@ -278,16 +289,16 @@ void closeInFile( void ) {
 
     switch ( inputMode ) {
 
-        case InputMode::IMODE_SERIAL: serialClose( );     break;
-        case InputMode::IMODE_DEBUG:  fileInputClose();   break;
-        default:                                        break;
+        case InputMode::IMODE_SERIAL: serialClose( );       break;
+        case InputMode::IMODE_DEBUG:  fileInputClose();     break;
+        default:                                            break;
     }
 
     inputMode = InputMode::IMODE_NONE;
 }
 
 //----------------------------------------------------------------------------------------
-// Read exactly one byte from the input source.
+// Read one byte from the input source.
 //
 //----------------------------------------------------------------------------------------
 bool inFileGetByte( uint8_t *byte ) {
@@ -317,4 +328,3 @@ bool inFileGetByte( uint8_t *byte ) {
     }
     else return ( false );
 }
-

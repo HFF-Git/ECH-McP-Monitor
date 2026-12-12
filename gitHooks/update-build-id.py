@@ -1,6 +1,6 @@
 #-----------------------------------------------------------------------------------------
-# Simple program to update the GIT branch and patch level in the Version.h file. Every 
-# time we commit to Git, the patch level is increased. Also. we retrive the current GIT 
+# Simple program to update the GIT branch and build id in the Version.h file. Every 
+# time we commit to Git, the build id is increased. Also. we retrive the current GIT 
 # branch and update the GIT branch name.
 #
 #-----------------------------------------------------------------------------------------
@@ -17,7 +17,7 @@ def get_git_branch():
     except subprocess.CalledProcessError:
         return None
 
-# Function to increment the PATCH_LEVEL number
+# Function to increment the BUILD_ID number
 def increment_patch_level(line):
     match = re.search(r'const\s+int\s+ MONITOR_BUILD_ID\s*=\s*(\d+);', line)
     if match:

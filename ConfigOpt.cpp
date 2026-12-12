@@ -9,7 +9,7 @@
 //----------------------------------------------------------------------------------------
 //
 // ECH-McP-Monitor - ConfigOpt
-// Copyright (C) 2020 - 2026 Helmut Fieres
+// Copyright (C) 2026 - 2027 Helmut Fieres
 //
 // This program is free software: you can redistribute it and/or modify it under
 // the terms of the GNU General Public License as published by the Free Software
@@ -79,7 +79,6 @@ const CmdLineOptions optionTable[ ] = {
     { "version",    CL_OPT_NO_ARGUMENT,       CL_ARG_VAL_VERSION },
     { "verbose",    CL_OPT_NO_ARGUMENT,       CL_ARG_VAL_VERBOSE },
     { "debug",      CL_OPT_NO_ARGUMENT,       CL_ARG_VAL_DEBUG },
-    { "infile",     CL_OPT_REQUIRED_ARGUMENT, CL_ARG_VAL_IN_FILE },
     { "logfile",    CL_OPT_REQUIRED_ARGUMENT, CL_ARG_VAL_LOG_FILE },
     { nullptr,      CL_OPT_NO_ARGUMENT,       0 }
 };
@@ -93,11 +92,11 @@ bool copyFileName( char *dest, const char *src ) {
     if ( src == nullptr || strlen( src ) >= MAX_FILE_PATH_SIZE ) {
 
         fprintf( stderr, "Invalid or excessively long file name\n" );
-        return( false );
+        return ( false );
     }
 
     strcpy( dest, src );
-    return( true );
+    return ( true );
 }
 
 //----------------------------------------------------------------------------------------
@@ -139,11 +138,11 @@ const CmdLineOptions *findOption( const char *name, size_t nameLen ) {
         if ( strlen( optionTable[ i ].name ) == nameLen &&
              strncmp( optionTable[ i ].name, name, nameLen ) == 0 ) {
 
-            return( &optionTable[ i ] );
+            return ( &optionTable[ i ] );
         }
     }
 
-    return( nullptr );
+    return ( nullptr );
 }
 
 }; // namespace
@@ -152,6 +151,7 @@ const CmdLineOptions *findOption( const char *name, size_t nameLen ) {
 //----------------------------------------------------------------------------------------
 // Process command line options.
 //
+// We process: ECH-McP-Monitor [options] inFile
 //----------------------------------------------------------------------------------------
 CmdLineResult processCmdLineOptions( int argc, char *argv[ ] ) {
 
@@ -186,7 +186,7 @@ CmdLineResult processCmdLineOptions( int argc, char *argv[ ] ) {
             if ( opt == nullptr ) {
 
                 fprintf( stderr, "Unknown option\"'%s'\"\n", arg );
-                return( CMD_LINE_ERROR );
+                return ( CMD_LINE_ERROR );
             }
 
             const char *optArg = nullptr;
@@ -205,21 +205,21 @@ CmdLineResult processCmdLineOptions( int argc, char *argv[ ] ) {
 
                     fprintf( stderr, "Option '--%s' requires an argument\n",
                              opt -> name );
-                    return( CMD_LINE_ERROR );
+                    return ( CMD_LINE_ERROR );
                 }
 
                 if ( optArg[ 0 ] == '\0' ) {
 
                     fprintf( stderr, "Option '--%s' requires an argument\n",
                              opt -> name );
-                    return( CMD_LINE_ERROR );
+                    return ( CMD_LINE_ERROR );
                 }
             }
             else if ( eq != nullptr ) {
 
                 fprintf( stderr, "Option '--%s' does not accept an argument\n",
                          opt -> name );
-                return( CMD_LINE_ERROR );
+                return ( CMD_LINE_ERROR );
             }
 
             switch ( opt -> val ) {
@@ -227,14 +227,14 @@ CmdLineResult processCmdLineOptions( int argc, char *argv[ ] ) {
                 case CL_ARG_VAL_HELP: {
 
                     printHelp( );
-                    return( CMD_LINE_HELP );
+                    return ( CMD_LINE_HELP );
 
                 } break;
 
                 case CL_ARG_VAL_VERSION: {
 
                     printVersion( );
-                    return( CMD_LINE_VERSION );
+                    return ( CMD_LINE_VERSION );
 
                 } break;
 
@@ -253,13 +253,15 @@ CmdLineResult processCmdLineOptions( int argc, char *argv[ ] ) {
                 case CL_ARG_VAL_LOG_FILE: {
 
                     logModeEnabled = true;
-                    if ( !copyFileName( logFileName, optArg )) return( CMD_LINE_ERROR );
+                    if ( !copyFileName( logFileName, optArg )) 
+                        return ( CMD_LINE_ERROR );
 
                 } break;
 
                 case CL_ARG_VAL_IN_FILE: {
 
-                    if ( !copyFileName( inFileName, optArg )) return( CMD_LINE_ERROR );
+                    if ( !copyFileName( inFileName, optArg )) 
+                        return ( CMD_LINE_ERROR );
 
                 } break;
             }
@@ -267,22 +269,22 @@ CmdLineResult processCmdLineOptions( int argc, char *argv[ ] ) {
             continue;
         }
 
-        if (inFileName[ 0 ] != '\0' ) {
+        if ( inFileName[ 0 ] != '\0' ) {
 
-            fprintf(stderr, "Only one input file is allowed\n");
+            fprintf(stderr, "Only one input file is allowed\n" );
             return CMD_LINE_ERROR;
         }
 
-        if (! copyFileName( inFileName, arg ))return ( CMD_LINE_ERROR );
+        if ( ! copyFileName( inFileName, arg )) return ( CMD_LINE_ERROR );
     }
 
-    if (inFileName[0] == '\0') {
+    if ( inFileName[0] == '\0') {
 
-        fprintf(stderr, "Missing input file\n");
+        fprintf(stderr, "Missing input file\n" );
         return CMD_LINE_ERROR;
     }
 
-    return( CMD_LINE_OK );
+    return ( CMD_LINE_OK );
 }
 
 //----------------------------------------------------------------------------------------
@@ -291,25 +293,25 @@ CmdLineResult processCmdLineOptions( int argc, char *argv[ ] ) {
 //----------------------------------------------------------------------------------------
 const char *getInFile( ) {
 
-    return( inFileName );
+    return ( inFileName );
 }
 
 const char *getLogFile( ) {
 
-    return( logFileName );
+    return ( logFileName );
 }
 
 bool getVerboseFlag( ) {
 
-    return( verboseFlag );
+    return ( verboseFlag );
 }
 
 bool getDebugModeFlag( ) {
 
-    return( debugModeEnabled );
+    return ( debugModeEnabled );
 }
 
 bool getLogModeFlag( ) {
 
-    return( logModeEnabled );
+    return ( logModeEnabled );
 }
