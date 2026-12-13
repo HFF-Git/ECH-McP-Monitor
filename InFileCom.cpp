@@ -58,22 +58,20 @@ uint8_t      inputChecksum  = 0;
 // Open and configure a serial port. The serial port is configured for 115200 
 // baud, 8 data bits, no parity, and 1 stop bit and no flow control. The input 
 // is in raw mode and read one byte at a time.
-// 
-//  Read one byte at a time.
-//
-//      VMIN = 1 means read() waits until at least one byte is available.
-//      VTIME = 0 means no timeout.
 //
 // Example:
 //
 //     serial_open("/dev/ttyUSB0");
+//
+// We need to work in non-blocking mode, as we intend to have a graphical data
+// window which itself also has a loop that we need to integrate.
 //
 //----------------------------------------------------------------------------------------
 bool serialOpen( const char *device ) {
 
     struct termios tio;
 
-    fSerial = open( device, O_RDONLY | O_NOCTTY) ;
+    fSerial = open(device, O_RDONLY | O_NOCTTY | O_NONBLOCK);
 
     if ( fSerial < 0 ) {
 
@@ -98,7 +96,7 @@ bool serialOpen( const char *device ) {
     tio.c_iflag         = 0;
     tio.c_oflag         = 0;
     tio.c_lflag         = 0;
-    tio.c_cc[ VMIN ]    = 1;
+    tio.c_cc[ VMIN ]    = 0;
     tio.c_cc[ VTIME ]   = 0;
 
     if ( tcsetattr( fSerial, TCSANOW, &tio ) < 0 ) {
@@ -127,26 +125,32 @@ void serialClose( void ) {
 }
 
 //----------------------------------------------------------------------------------------
-// Read a single byte from the serial port. Return -2 on error, -1 on EOF, or 
-// the byte value ( 0 - 255 ).
+// Read a single byte from the serial port. Return -2 on error, -1 if no data
+// is available, or the byte value ( 0 - 255 ).
 //
 //----------------------------------------------------------------------------------------
-static int serialReadByte( void ) {
+int serialReadByte( void ) {
 
-    if ( fSerial < 0 ) return( -2 );
+    if ( fSerial < 0 ) return ( -2 );
 
     uint8_t byte;
     ssize_t n;
 
     do {
+
         n = read( fSerial, &byte, 1 );
+
     } while (( n < 0 ) && ( errno == EINTR ));
 
-    if ( n == 1 ) return( byte );
+    if ( n == 1 ) return ( byte );
+    if ( n == 0 ) return ( -1 );
 
-    if ( n < 0 ) perror( "serial read" );
+    if (( errno == EAGAIN ) || ( errno == EWOULDBLOCK )) {
+        return ( -1 );
+    }
 
-    return( -2 );
+    perror( "Serial port read" );
+    return ( -2 );
 }
 
 //----------------------------------------------------------------------------------------
@@ -301,30 +305,31 @@ void closeInFile( void ) {
 // Read one byte from the input source.
 //
 //----------------------------------------------------------------------------------------
-bool inFileGetByte( uint8_t *byte ) {
+InputResult inFileGetByte( uint8_t *byte ) {
 
-    if ( byte == nullptr) return ( false );
-    if ( inputMode == InputMode::IMODE_NONE ) return ( false );
+    if ( byte == nullptr ) return ( INPUT_ERROR );
+    if ( inputMode == InputMode::IMODE_NONE ) return ( INPUT_ERROR );
 
-    int b = 0;
+    int b;
 
-    if      ( inputMode == InputMode::IMODE_SERIAL )   b = serialReadByte( );
-    else if ( inputMode == InputMode::IMODE_DEBUG  )   b = fileInputReadByte( );
-    else                                               return ( false );
+    if ( inputMode == InputMode::IMODE_SERIAL ) {
 
-    if ( b == -2 ) {
+        b = serialReadByte( );
 
-        fprintf( stderr, "Input file read error\n");
-        return ( false );
+        if ( b == -2 ) return ( INPUT_ERROR );
+        if ( b == -1 ) return ( INPUT_NO_DATA );
+
     }
-    else if ( b == -1 ) {
+    else if ( inputMode == InputMode::IMODE_DEBUG ) {
 
-        return ( false );
-    }
-    else if ( b >= 0 ) {
+        b = fileInputReadByte( );
 
-        *byte = static_cast<uint8_t>( b );
-        return ( true );
+        if ( b == -2 ) return ( INPUT_ERROR );
+        if ( b == -1 ) return ( INPUT_END_OF_FILE );
+
     }
-    else return ( false );
+    else return ( INPUT_ERROR );
+
+    *byte = static_cast<uint8_t>( b );
+    return ( INPUT_BYTE_AVAILABLE );
 }

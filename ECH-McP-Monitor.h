@@ -84,6 +84,16 @@ enum CmdLineResult {
 };
 
 //----------------------------------------------------------------------------------------
+//----------------------------------------------------------------------------------------
+enum InputResult {
+
+    INPUT_BYTE_AVAILABLE,
+    INPUT_NO_DATA,
+    INPUT_END_OF_FILE,
+    INPUT_ERROR
+};
+
+//----------------------------------------------------------------------------------------
 // The callback definition for the packet parser. The callback function is 
 // called when a complete valid packet is received.
 //
@@ -114,9 +124,9 @@ bool            getLogModeFlag( );
 // Function prototypes. Input file processing.
 //
 //----------------------------------------------------------------------------------------
-bool openInFile( const char *filename );
-bool inFileGetByte( uint8_t *byte );
-void closeInFile( void );
+bool        openInFile( const char *filename );
+InputResult inFileGetByte( uint8_t *byte );
+void        closeInFile( void );
 
 //----------------------------------------------------------------------------------------
 // Function prototypes. Data Stream processing.

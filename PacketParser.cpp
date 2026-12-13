@@ -300,7 +300,8 @@ void parserStateMachine( ) {
 
                     if ( debugParser ) { 
 
-                        fprintf( stderr, "Checksum failure, packetLen=%u, buffer:", 
+                        fprintf( stderr, 
+                                 "Checksum failure, packetLen=%u, buffer:", 
                                  packetLen );
 
                         for ( unsigned i = 0; i < pCount; i++ ) {
@@ -352,20 +353,23 @@ void parserProcessBytes ( ) {
 
         uint8_t byte;
 
-        if ( ! inFileGetByte( &byte )) {
-            
-            // ??? error ...
-            return;
-        }
+        InputResult rStat = inFileGetByte( &byte );
 
-        if ( ! putByte( byte )) {
+        if ( rStat == INPUT_BYTE_AVAILABLE ) {
 
-            pHead  = 0;
-            pCount = 0;
-            pState = STATE_SCAN;
-            return;
-        }
+            if ( ! putByte( byte )) {
+
+                pHead  = 0;
+                pCount = 0;
+                pState = STATE_SCAN;
+                return;
+            }
          
-        parserStateMachine( );
+            parserStateMachine( );  
+        }
+        else if ( rStat == INPUT_END_OF_FILE ) {
+
+            return;
+        }
     }
 }
