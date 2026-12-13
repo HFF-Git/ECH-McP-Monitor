@@ -345,13 +345,11 @@ void parserInit( PacketCallback callback, void *uData ) {
 // file and passes them to the state machine.
 //
 //----------------------------------------------------------------------------------------
-void parserProcessBytes ( ) {
+void parserProcessBytes( void ) {
 
-    parserInit( packetHandler, nullptr );
+    uint8_t byte;
 
     while ( true ) {
-
-        uint8_t byte;
 
         InputResult rStat = inFileGetByte( &byte );
 
@@ -364,11 +362,20 @@ void parserProcessBytes ( ) {
                 pState = STATE_SCAN;
                 return;
             }
-         
-            parserStateMachine( );  
+
+            parserStateMachine( );
+        }
+        else if ( rStat == INPUT_NO_DATA ) {
+
+            return;
         }
         else if ( rStat == INPUT_END_OF_FILE ) {
 
+            return;
+        }
+        else if ( rStat == INPUT_ERROR ) {
+
+            // Handle input error.
             return;
         }
     }

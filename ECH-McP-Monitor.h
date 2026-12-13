@@ -46,7 +46,8 @@
 #include <fcntl.h>
 #else
 #define _CRT_SECURE_NO_WARNINGS
-#define NOMINMAX
+#define  NOMINMAX
+#define  WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <conio.h>
 #include <ctype.h>

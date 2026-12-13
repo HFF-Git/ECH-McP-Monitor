@@ -46,13 +46,22 @@ enum InputMode {
 };
 
 //----------------------------------------------------------------------------------------
-// Variables.
+// Mac vs. Window specific Variables.
 //
 //----------------------------------------------------------------------------------------
-int          fSerial        = -1;
-FILE         *inputFile     = nullptr;
-InputMode    inputMode      = InputMode::IMODE_NONE;
-uint8_t      inputChecksum  = 0;
+#ifdef __APPLE__
+int         fSerial         = -1;
+#else
+HANDLE      hSerial         = INVALID_HANDLE_VALUE;
+#endif
+
+//----------------------------------------------------------------------------------------
+// Common Variables.
+//
+//----------------------------------------------------------------------------------------
+FILE        *inputFile      = nullptr;
+InputMode   inputMode       = InputMode::IMODE_NONE;
+uint8_t     inputChecksum   = 0;
 
 //----------------------------------------------------------------------------------------
 // Open and configure a serial port. The serial port is configured for 115200 
@@ -67,6 +76,8 @@ uint8_t      inputChecksum  = 0;
 // window which itself also has a loop that we need to integrate.
 //
 //----------------------------------------------------------------------------------------
+#ifdef __APPLE__
+
 bool serialOpen( const char *device ) {
 
     struct termios tio;
@@ -111,10 +122,101 @@ bool serialOpen( const char *device ) {
     return ( true );
 }
 
+#else 
+
+bool serialOpen( const char *device ) {
+
+    char portName[ 32 ];
+
+    // Windows requires the extended device name for COM10 and above.
+
+    if ( strncmp( device, "\\\\.\\", 4 ) == 0 ) {
+
+        snprintf( portName, sizeof( portName ), "%s", device );
+    }
+    else {
+        snprintf( portName, sizeof( portName ), "\\\\.\\%s", device );
+    }
+
+    hSerial = CreateFileA(
+
+        portName,
+        GENERIC_READ,
+        0,
+        nullptr,
+        OPEN_EXISTING,
+        FILE_ATTRIBUTE_NORMAL,
+        nullptr
+    );
+
+    if ( hSerial == INVALID_HANDLE_VALUE ) {
+
+        fprintf( stderr, "Cannot open serial port %s (error %lu)\n",
+                 portName, GetLastError( ));
+        return ( false );
+    }
+
+    DCB dcb = { };
+    dcb.DCBlength = sizeof( DCB );
+
+    if ( ! GetCommState( hSerial, &dcb )) {
+
+        fprintf( stderr, "GetCommState failed (error %lu)\n",
+                 GetLastError( ));
+        serialClose( );
+        return ( false );
+    }
+
+    dcb.BaudRate = CBR_115200;
+    dcb.ByteSize = 8;
+    dcb.Parity   = NOPARITY;
+    dcb.StopBits = ONESTOPBIT;
+
+    dcb.fBinary          = TRUE;
+    dcb.fParity          = FALSE;
+    dcb.fOutxCtsFlow     = FALSE;
+    dcb.fOutxDsrFlow     = FALSE;
+    dcb.fDtrControl      = DTR_CONTROL_DISABLE;
+    dcb.fDsrSensitivity  = FALSE;
+    dcb.fOutX            = FALSE;
+    dcb.fInX             = FALSE;
+    dcb.fRtsControl      = RTS_CONTROL_DISABLE;
+
+    if ( ! SetCommState( hSerial, &dcb )) {
+
+        fprintf( stderr, "SetCommState failed (error %lu)\n",
+                 GetLastError( ));
+        serialClose( );
+        return ( false );
+    }
+
+    COMMTIMEOUTS timeouts = {};
+
+    // Return immediately with whatever data is currently available.
+    timeouts.ReadIntervalTimeout         = MAXDWORD;
+    timeouts.ReadTotalTimeoutMultiplier  = 0;
+    timeouts.ReadTotalTimeoutConstant    = 0;
+
+    if ( ! SetCommTimeouts( hSerial, &timeouts )) {
+
+        fprintf( stderr, "SetCommTimeouts failed (error %lu)\n",
+                 GetLastError( ));
+        serialClose( );
+        return ( false );
+    }
+
+    PurgeComm( hSerial, PURGE_RXCLEAR | PURGE_RXABORT );
+    return ( true );
+}
+
+#endif
+
 //----------------------------------------------------------------------------------------
 // Close the serial port. 
 // 
 //----------------------------------------------------------------------------------------
+#ifdef __APPLE__
+
 void serialClose( void ) {
 
     if ( fSerial >= 0 ) {
@@ -124,11 +226,26 @@ void serialClose( void ) {
     }
 }
 
+#else
+
+void serialClose( void ) {
+
+    if ( hSerial != INVALID_HANDLE_VALUE ) {
+
+        CloseHandle( hSerial );
+        hSerial = INVALID_HANDLE_VALUE;
+    }
+}
+
+#endif
+
 //----------------------------------------------------------------------------------------
 // Read a single byte from the serial port. Return -2 on error, -1 if no data
 // is available, or the byte value ( 0 - 255 ).
 //
 //----------------------------------------------------------------------------------------
+#ifdef __APPLE__
+
 int serialReadByte( void ) {
 
     if ( fSerial < 0 ) return ( -2 );
@@ -152,6 +269,29 @@ int serialReadByte( void ) {
     perror( "Serial port read" );
     return ( -2 );
 }
+
+#else
+
+int serialReadByte( void ) {
+
+    if ( hSerial == INVALID_HANDLE_VALUE ) return ( -2 );
+
+    uint8_t byte;
+    DWORD bytesRead = 0;
+
+    if ( ! ReadFile( hSerial, &byte, 1, &bytesRead, nullptr )) {
+
+        fprintf( stderr, "Serial port read failed (error %lu)\n",
+                 GetLastError( ));
+
+        return ( -2 );
+    }
+
+    if ( bytesRead == 0 ) return ( -1 );
+    return ( byte );
+}
+
+#endif
 
 //----------------------------------------------------------------------------------------
 // Open a debug input file. The file contains a sequence of bytes in hexadecimal

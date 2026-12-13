@@ -81,44 +81,17 @@ int finishProcessing( ) {
 //----------------------------------------------------------------------------------------
 int processData( ) {
 
-    parserProcessBytes( );
+    // while ( ! WindowShouldClose( )) {
+
+        parserProcessBytes( );
+
+    //    BeginDrawing( );
+    //    displayDraw( );
+    //    EndDrawing( );
+    // }
+
     return( 0 );
-
-
-#if 0
-
-    while ( ! WindowShouldClose( )) {
-
-        uint8_t byte;
-
-        while ( true ) {
-
-            InputResult result = inFileGetByte( &byte );
-
-            if ( result == INPUT_BYTE_AVAILABLE ) {
-
-                packetParserAddByte( byte );
-            }
-            else if ( result == INPUT_NO_DATA ) {
-                break;
-            }
-            else if ( result == INPUT_END_OF_FILE ) {
-                // Debug input has finished.
-                break;
-            }
-            else {
-                // Handle input error.
-                break;
-            }
-        }
-
-        BeginDrawing( );
-        displayDraw( );
-        EndDrawing( );
-    }
-    #endif
 }
-
 
 //----------------------------------------------------------------------------------------
 // Main entry point. 
