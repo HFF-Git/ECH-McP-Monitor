@@ -246,8 +246,8 @@ int fileInputReadByte( void ) {
             inputChecksum ^= result;
             return ( result );
         }
-        else if ((( hi == 'C' ) || ( hi == 'c' )) &&
-                 (( lo == 'S' ) || ( lo == 's' ))) {
+        else if ((( hi == 'X' ) || ( hi == 'x' )) &&
+                 (( lo == 'X' ) || ( lo == 'x' ))) {
 
             uint8_t result = inputChecksum;
             inputChecksum  = 0;

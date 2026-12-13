@@ -85,7 +85,7 @@
 //----------------------------------------------------------------------------------------
 namespace {
 
-constexpr bool debugParser = true;
+constexpr bool debugParser = false;
 
 //----------------------------------------------------------------------------------------
 // The parser state machine has three states:
@@ -129,6 +129,22 @@ PacketCallback      pCallback;
 void                *pUserData;
 
 //----------------------------------------------------------------------------------------
+// "put" a byte into the receive buffer.
+//
+//----------------------------------------------------------------------------------------
+bool putByte( uint8_t byte ) {
+
+    if ( pCount >= RX_BUFFER_SIZE ) return( false );
+
+    unsigned pos = ( pHead + pCount ) % RX_BUFFER_SIZE;
+
+    packet[ pos ] = byte;
+    pCount++;
+
+    return( true );
+}
+
+//----------------------------------------------------------------------------------------
 // "peek" at a byte from the receive buffer without removing it.
 //
 //----------------------------------------------------------------------------------------
@@ -147,22 +163,6 @@ void discardBytes( unsigned n ) {
 
     pHead  = ( pHead + n ) % RX_BUFFER_SIZE;
     pCount -= n;
-}
-
-//----------------------------------------------------------------------------------------
-// "put" a byte into the receive buffer.
-//
-//----------------------------------------------------------------------------------------
-bool putByte( uint8_t byte ) {
-
-    if ( pCount >= RX_BUFFER_SIZE ) return( false );
-
-    unsigned pos = ( pHead + pCount ) % RX_BUFFER_SIZE;
-
-    packet[ pos ] = byte;
-    pCount++;
-
-    return( true );
 }
 
 //----------------------------------------------------------------------------------------
@@ -189,8 +189,11 @@ bool isValidPacketType( uint8_t type, unsigned *specialLen ) {
     switch ( type ) {
 
         case 18: *specialLen = 2; return( true );
-        case 22: *specialLen = 0; return( true );
-        case 25: *specialLen = 2; return( true );
+        case 19: *specialLen = 2; return( true );
+        case 20: *specialLen = 0; return( true );
+        case 22: *specialLen = 2; return( true );
+        case 25: *specialLen = 0; return( true );
+        default: *specialLen = 0;
     }
 
     return( false );
@@ -198,7 +201,7 @@ bool isValidPacketType( uint8_t type, unsigned *specialLen ) {
 
 //----------------------------------------------------------------------------------------
 // "getPacketLength" returns the total length of a packet  its type and length.
-//
+// type + length + special + payload + checksum
 //----------------------------------------------------------------------------------------
 unsigned getPacketLength( uint8_t type, uint8_t len ) {
 
@@ -206,7 +209,7 @@ unsigned getPacketLength( uint8_t type, uint8_t len ) {
 
     if ( !isValidPacketType( type, &specialLen )) return( 2 );
 
-    return( len + specialLen + 3 ); // type + length + special + payload + checksum
+    return( len + specialLen + 3 ); 
 }
 
 //----------------------------------------------------------------------------------------
@@ -224,13 +227,25 @@ unsigned getPacketLength( uint8_t type, uint8_t len ) {
 // header byte, we just return and the next incoming byte starts the process
 // all over again.
 //
+// Note: for testing purpose, we have our test file. BUT in case of a packet 
+// error, the re-sync is not optimal. Since we only compute the checksum on 
+// the file when we actually read input, the checksum is not re-computed 
+// correctly. Also, the discBytes of the first byte confuses the test file
+// mode, so that we fail. Bottom line: test file data is good for testing what
+// to do with a valid packed, but it is not optimal for testing recovery code
+// because of the checksum issue. We loose one or more valid packets. Fixing
+// this would really increase the code complexity. Let's skip that for now.
 //
 //----------------------------------------------------------------------------------------
 void parserStateMachine( ) {
 
     while ( true ) {
 
-        if ( debugParser ) fprintf( stderr, "State: %d\n", pState );
+        if ( debugParser ) { 
+            
+            fprintf( stderr, "State: %d, pHead: %d, pCount: %d\n", 
+                     pState, pHead, pCount );
+        }
 
         switch ( pState ) {
 
@@ -243,6 +258,7 @@ void parserStateMachine( ) {
                 }
 
                 if ( pCount < 1 ) return; // no bytes in ring buffer
+
                 pState = STATE_LENGTH;
 
             } break;
@@ -280,8 +296,24 @@ void parserStateMachine( ) {
                         pCallback( tmpBuf, packetLen, pUserData );
                     }
                 }
-                else discardBytes( packetLen - 1 );
+                else {
+
+                    if ( debugParser ) { 
+
+                        fprintf( stderr, "Checksum failure, packetLen=%u, buffer:", 
+                                 packetLen );
+
+                        for ( unsigned i = 0; i < pCount; i++ ) {
+                            
+                            fprintf( stderr, " %02X", peekByte( i ));
+                        }
+
+                        fprintf( stderr, "\n" );
+                    }
                     
+                    discardBytes( 1 );
+                }
+
                 pState = STATE_SCAN;
 
             } break;
