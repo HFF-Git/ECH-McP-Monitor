@@ -49,9 +49,7 @@ int setupProcessing( ) {
     }
 
     parserInit( packetHandler, nullptr );
-
-    // ??? setup raylib...
-
+    if ( ! httpServerOpen( )) return ( 1 );
     return( 0 );
 }
 
@@ -62,8 +60,7 @@ int setupProcessing( ) {
 int finishProcessing( ) {
 
     closeInFile( );
-
-    // ??? close raylib ?
+    httpServerClose( );
 
     if ( getDebugModeFlag( )) {
 
@@ -75,25 +72,6 @@ int finishProcessing( ) {
 }
 
 //----------------------------------------------------------------------------------------
-//
-// ??? for now we just process the bytes...
-// ??? how to divide between callback, parser and this file ?
-//----------------------------------------------------------------------------------------
-int processData( ) {
-
-    // while ( ! WindowShouldClose( )) {
-
-        parserProcessBytes( );
-
-    //    BeginDrawing( );
-    //    displayDraw( );
-    //    EndDrawing( );
-    // }
-
-    return( 0 );
-}
-
-//----------------------------------------------------------------------------------------
 // Main entry point. 
 //
 //----------------------------------------------------------------------------------------
@@ -102,6 +80,13 @@ int main( int argc, char *argv[ ] ) {
     CmdLineResult cStat = processCmdLineOptions( argc, argv );
     if ( cStat != CMD_LINE_OK ) return( 1 );
 
-    if ( setupProcessing( ) == 0 ) processData( );
+    if ( setupProcessing( ) != 0 ) return( 1 );
+
+    while ( true ) {
+
+        parserProcessBytes( );
+        httpServerProcess( );
+    }
+    
     return( finishProcessing( ));
 }

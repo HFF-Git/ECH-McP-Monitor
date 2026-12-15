@@ -44,6 +44,11 @@
 #include <stdarg.h>
 #include <iostream>
 #include <fcntl.h>
+#include <sys/types.h>
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <cstdio>
+#include <cstring>
 #else
 #define _CRT_SECURE_NO_WARNINGS
 #define  NOMINMAX
@@ -125,24 +130,29 @@ bool            getLogModeFlag( );
 // Function prototypes. Input file processing.
 //
 //----------------------------------------------------------------------------------------
-bool        openInFile( const char *filename );
-InputResult inFileGetByte( uint8_t *byte );
-void        closeInFile( void );
+bool            openInFile( const char *filename );
+InputResult     inFileGetByte( uint8_t *byte );
+void            closeInFile( void );
 
 //----------------------------------------------------------------------------------------
 // Function prototypes. Data Stream processing.
 //
 //----------------------------------------------------------------------------------------
-void parserInit( PacketCallback callback, void *uData );
-void parserProcessBytes( );
+void            parserInit( PacketCallback callback, void *uData );
+void            parserProcessBytes( );
 
 //----------------------------------------------------------------------------------------
 // Function prototypes. Data display functions.
 //
 //----------------------------------------------------------------------------------------
-void packetHandler( const uint8_t *data, unsigned length, void *context );
+void            packetHandler( const uint8_t *data, 
+                               unsigned length, 
+                               void *context );
 
 //----------------------------------------------------------------------------------------
 // 
 //
 //----------------------------------------------------------------------------------------
+bool            httpServerOpen( void );
+void            httpServerClose( void );
+void            httpServerProcess( void );

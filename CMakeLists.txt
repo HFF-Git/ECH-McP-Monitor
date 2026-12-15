@@ -37,6 +37,7 @@ add_executable( ${PROJECT_NAME}
     ECH-McP-Monitor.h 
     ECH-McP-Monitor.cpp
     ConfigOpt.cpp 
+    HttpServer.cpp
     PacketParser.cpp
     InFileCom.cpp
     DataDisplay.cpp
