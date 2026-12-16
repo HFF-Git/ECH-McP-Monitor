@@ -90,6 +90,8 @@ enum CmdLineResult {
 };
 
 //----------------------------------------------------------------------------------------
+//
+//
 //----------------------------------------------------------------------------------------
 enum InputResult {
 
@@ -113,6 +115,29 @@ typedef void (*PacketCallback)( const uint8_t *data, unsigned length, void *uDat
 #ifdef __cplusplus
 }
 #endif
+
+//----------------------------------------------------------------------------------------
+// The application maintains a Cab Dictionary with the cabId ( "Fahrtregler" )
+// and the configured cab name and train name. It is a sorted table which we
+// need to look up the names for the cabId.
+//
+//----------------------------------------------------------------------------------------
+constexpr unsigned MCP_NAME_SIZE        = 16;
+constexpr unsigned MCP_MAX_CAB_ENTRIES  = 256;
+
+struct CabInfo {
+
+    uint16_t cabId;
+    char     cabName[ MCP_NAME_SIZE ];
+    char     trainName[ MCP_NAME_SIZE ];
+};
+
+struct CabDictionary {
+
+    uint16_t cabHwm;
+    CabInfo  map[ MCP_MAX_CAB_ENTRIES ];
+
+};
 
 //----------------------------------------------------------------------------------------
 // Function prototypes. Command line processing.
@@ -142,17 +167,28 @@ void            parserInit( PacketCallback callback, void *uData );
 void            parserProcessBytes( );
 
 //----------------------------------------------------------------------------------------
-// Function prototypes. Data display functions.
-//
-//----------------------------------------------------------------------------------------
-void            packetHandler( const uint8_t *data, 
-                               unsigned length, 
-                               void *context );
-
-//----------------------------------------------------------------------------------------
-// 
+// Function prototypes. HTTP Server.
 //
 //----------------------------------------------------------------------------------------
 bool            httpServerOpen( void );
 void            httpServerClose( void );
 void            httpServerProcess( void );
+
+//----------------------------------------------------------------------------------------
+// Function prototypes. Data display functions.
+//
+//----------------------------------------------------------------------------------------
+void            initCabDictionary( );
+char            *getCabName( uint16_t cabId );
+char            *getTrainName( uint16_t cabId );
+
+void            mcpPacketHandler( const uint8_t *data, 
+                                  unsigned length, 
+                                  void *context );
+
+bool            httpRequestHandler( const char *request,
+                                    char *response,
+                                    size_t responseSize,
+                                    size_t *responseLength );
+
+

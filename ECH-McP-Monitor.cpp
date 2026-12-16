@@ -35,45 +35,36 @@
 #include "ECH-McP-Monitor.h"
 
 //----------------------------------------------------------------------------------------
-//
+// Setup the application. We open the serial file and the HTTP server socket.
 //
 //----------------------------------------------------------------------------------------
 int setupProcessing( ) {
 
     bool pStat = openInFile( getInFile( ));
     if ( ! pStat ) return( 1 );
-    
-    if ( getVerboseFlag( )) {
-        
-        fprintf( stderr, "Start processing\n" );
-    }
 
-    parserInit( packetHandler, nullptr );
+    parserInit( mcpPacketHandler, nullptr );
     if ( ! httpServerOpen( )) return ( 1 );
     return( 0 );
 }
 
 //----------------------------------------------------------------------------------------
-//
+// On application exit, close all files. 
 //
 //----------------------------------------------------------------------------------------
 int finishProcessing( ) {
 
     closeInFile( );
     httpServerClose( );
-
-    if ( getDebugModeFlag( )) {
-
-        fprintf( stdout, "hit any key to terminate..." );
-        fgetc( stdin );
-    }
-
     return ( 0 );
 }
 
 //----------------------------------------------------------------------------------------
-// Main entry point. 
+// Main entry point. After processing the command line options and setting up
+// the connections, we enter a loop to receive bytes fro the serial stream and
+// HTTP requests from display clients.
 //
+// ??? how do we ever stop ?
 //----------------------------------------------------------------------------------------
 int main( int argc, char *argv[ ] ) {
 

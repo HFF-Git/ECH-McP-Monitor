@@ -23,29 +23,6 @@
 //----------------------------------------------------------------------------------------
 
 //----------------------------------------------------------------------------------------
-// Key idea: use a web server approach ...
-//
-//  Main application loop
-//      |
-//      +---- parserProcessBytes()
-//      |
-//      +---- httpServerProcess()
-//                      |
-//                      +---- accept client
-//                      |
-//                      +---- receive request
-//                      |
-//                      +---- httpHandleRequest()
-//                      |          |
-//                      |          +---- prepare response
-//                      |
-//                      +---- send response
-//                      |
-//                      +---- close client
-//
-//----------------------------------------------------------------------------------------
-
-//----------------------------------------------------------------------------------------
 //
 // The code above is deliberately POSIX-specific. The Windows version will use:
 // 
@@ -94,7 +71,7 @@ size_t              responseLength = 0;
 size_t              responseSent = 0;
 
 //----------------------------------------------------------------------------------------
-//
+// A little helper to put the socket in non-blocking mode.
 //
 //----------------------------------------------------------------------------------------
 bool setNonBlocking( int fd ) {
@@ -109,13 +86,10 @@ bool setNonBlocking( int fd ) {
 
 
 //----------------------------------------------------------------------------------------
-//
+// "httpServerOpen" creates the listener port. 
 //
 //----------------------------------------------------------------------------------------
 bool httpServerOpen( void ) {
-
-    // ??? for now, just return.
-    return ( true );
 
     listenSocket = socket( AF_INET, SOCK_STREAM, 0 );
 
@@ -170,45 +144,6 @@ bool httpServerOpen( void ) {
 }
 
 //----------------------------------------------------------------------------------------
-//
-//
-// For now, the handler simply returns a greeting. Notice that it prepares a
-// complete HTTP response, not just the text body. HTTP requires a status line 
-// and headers, including the body length.
-//----------------------------------------------------------------------------------------
-bool httpHandleRequest( const char *request,
-                        char *response,
-                        size_t responseSize,
-                        size_t *responseLength ) {
-
-    (void) request;  // We don't inspect the request yet.
-
-    const char *body = "Hello from ECH-McP-Monitor!\n";
-
-    int n = snprintf(
-
-        response,
-        responseSize,
-        "HTTP/1.1 200 OK\r\n"
-        "Content-Type: text/plain; charset=utf-8\r\n"
-        "Content-Length: %zu\r\n"
-        "Connection: close\r\n"
-        "\r\n"
-        "%s",
-        strlen( body ),
-        body
-    );
-
-    if (( n < 0 ) || ( static_cast<size_t>( n ) >= responseSize )) {
-
-        return ( false );
-    }
-
-    *responseLength = static_cast<size_t>( n );
-    return ( true );
-}
-
-//----------------------------------------------------------------------------------------
 // "httpServerProcess" is the central routine for accepting HTTP requests. It 
 // is called repeatedly by the main loop. The routine accepts one client, 
 // collects the HTTP request until it finds the terminating blank line 
@@ -221,9 +156,6 @@ bool httpHandleRequest( const char *request,
 //
 //----------------------------------------------------------------------------------------
 void httpServerProcess( void ) {
-
-    // ??? for now, just return.
-    return;
 
     // Accept a new client if we don't already have one.
 
@@ -286,7 +218,7 @@ void httpServerProcess( void ) {
 
             // We have received the complete HTTP request header.
 
-            if ( ! httpHandleRequest(
+            if ( ! httpRequestHandler(
                      requestBuffer,
                      responseBuffer,
                      RESPONSE_SIZE,
@@ -351,13 +283,11 @@ void httpServerProcess( void ) {
 }
 
 //----------------------------------------------------------------------------------------
-//
+// "httpServerClose" releases our listening port. If a client connection was
+// active too, it is also released.
 //
 //----------------------------------------------------------------------------------------
 void httpServerClose( void ) {
-
-    // ??? for now, just return.
-    return;
 
     if ( clientSocket >= 0 ) {
 

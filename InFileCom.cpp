@@ -407,18 +407,23 @@ int fileInputReadByte( void ) {
 // Open the input file. If in debug mode we open a file, else a serial line.
 //
 //----------------------------------------------------------------------------------------
-bool openInFile( const char *filename ) {
+bool openInFile( const char *fileName ) {
+
+      if ( getVerboseFlag( )) {
+        
+        fprintf( stderr, "Open serial file: \"%s\"\n", fileName );
+    }
 
     if ( getDebugModeFlag( )) {     
 
-        if ( ! fileInputOpen( filename )) return ( false );
+        if ( ! fileInputOpen( fileName )) return ( false );
 
         inputMode = InputMode::IMODE_DEBUG;
         return ( true );
     }
     else {
 
-        if ( ! serialOpen( filename )) return ( false );
+        if ( ! serialOpen( fileName )) return ( false );
 
         inputMode = InputMode::IMODE_SERIAL;
         return ( true );
