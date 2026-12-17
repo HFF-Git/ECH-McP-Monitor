@@ -61,7 +61,7 @@ int                 clientSocket = -1;
 constexpr int       HTTP_PORT = 8080;
 
 constexpr size_t    REQUEST_SIZE  = 2048;
-constexpr size_t    RESPONSE_SIZE = 1024;
+constexpr size_t    RESPONSE_SIZE = 16384;
 
 char                requestBuffer[ REQUEST_SIZE ];
 size_t              requestLength = 0;

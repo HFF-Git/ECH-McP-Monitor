@@ -125,6 +125,10 @@ typedef void (*PacketCallback)( const uint8_t *data, unsigned length, void *uDat
 constexpr unsigned MCP_NAME_SIZE        = 16;
 constexpr unsigned MCP_MAX_CAB_ENTRIES  = 256;
 
+//----------------------------------------------------------------------------------------
+//
+//   
+//----------------------------------------------------------------------------------------
 struct CabInfo {
 
     uint16_t cabId;
@@ -137,6 +141,30 @@ struct CabDictionary {
     uint16_t cabHwm;
     CabInfo  map[ MCP_MAX_CAB_ENTRIES ];
 
+};
+
+//----------------------------------------------------------------------------------------
+//
+//   
+//----------------------------------------------------------------------------------------
+struct DepartureInfo {
+
+    char train[ 16 ];
+    char destination[ 32 ];
+    char stops[ 16 ];
+    char departure[ 16 ];
+    char platform[ 16 ];
+};
+
+struct DepartureMap {
+
+    unsigned        hours;
+    unsigned        minutes;
+    unsigned        seconds;
+    unsigned        timeScale;
+
+    int             hwm;
+    DepartureInfo   map[ 16 ];
 };
 
 //----------------------------------------------------------------------------------------
@@ -178,7 +206,8 @@ void            httpServerProcess( void );
 // Function prototypes. Data display functions.
 //
 //----------------------------------------------------------------------------------------
-void            initCabDictionary( );
+void            initDataDisplay( );
+
 char            *getCabName( uint16_t cabId );
 char            *getTrainName( uint16_t cabId );
 

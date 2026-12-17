@@ -30,7 +30,205 @@
 //----------------------------------------------------------------------------------------
 namespace {
 
+//----------------------------------------------------------------------------------------
+// Our DepartureBoard display is constructed from three text strings. The first
+// is the pageHeader. This header also contains all the style sheet information
+// so that we get a nice data layout. 
+//   
+//----------------------------------------------------------------------------------------
+static const char *pageHeader =
+
+    "<!DOCTYPE html>"
+    "<html lang=\"de\">"
+    "<head>"
+    "<meta charset=\"UTF-8\">"
+    "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">"
+    "<title>Abfahrt</title>"
+
+    "<style>"
+    "* {"
+    "box-sizing: border-box;"
+    "}"
+
+    "body {"
+        "margin: 0;"
+        "padding: 20px;"
+        "background: #101820;"
+        "color: #ffffff;"
+        "font-family: Arial, sans-serif;"
+    "}"
+
+    ".board {"
+        "max-width: 1200px;"
+        "margin: auto;"
+    "}"
+
+    ".header {"
+        "display: flex;"
+        "justify-content: space-between;"
+        "align-items: center;"
+        "margin-bottom: 20px;"
+    "}"
+
+    ".title {"
+        "font-size: 32px;"
+        "font-weight: bold;"
+    "}"
+
+    ".subtitle {"
+        "color: #aab8c5;"
+        "font-size: 14px;"
+    "}"
+
+    ".clock {"
+        "color: #ffd43b;"
+        "font-size: 32px;"
+        "text-align: right;"
+    "}"
+
+    ".date {"
+        "color: #aab8c5;"
+        "font-size: 12px;"
+    "}"
+
+    ".columns, .departure {"
+        "display: grid;"
+        "grid-template-columns: 100px minmax(0, 1fr) 100px 55px;"
+        "align-items: center;"
+        "gap: 12px;"
+    "}"
+
+    ".columns {"
+        "color: #aab8c5;"
+        "font-size: 12px;"
+        "font-weight: bold;"
+        "border-bottom: 1px solid #52606b;"
+        "padding: 10px 0;"
+    "}"
+
+    ".departure {"
+        "padding: 12px 0;"
+        "border-bottom: 1px solid #35434f;"
+    "}"
+
+    ".train {"
+        "color: #ffd43b;"
+        "font-weight: bold;"
+    "}"
+
+    ".destination {"
+        "font-size: 18px;"
+        "font-weight: bold;"
+    "}"
+
+    ".stops {"
+        "color: #aab8c5;"
+        "font-size: 13px;"
+        "margin-top: 4px;"
+    "}"
+
+    ".time {"
+        "font-size: 22px;"
+        "font-weight: bold;"
+    "}"
+
+    ".platform {"
+        "background: #ffd43b;"
+        "color: #101820;"
+        "font-weight: bold;"
+        "text-align: center;"
+        "padding: 6px;"
+        "border-radius: 3px;"
+    "}"
+
+    "@media (max-width: 600px) {"
+
+        "body {"
+            "padding: 10px;"
+        "}"
+
+        ".columns, .departure {"
+            "grid-template-columns: 65px minmax(0, 1fr) 65px 35px;"
+            "gap: 6px;"
+        "}"
+
+        ".destination {"
+            "font-size: 15px;"
+        "}"
+
+        ".stops {"
+            "font-size: 11px;"
+        "}"
+
+        ".time {"
+            "font-size: 17px;"
+        "}"
+
+    "}"
+
+    "</style>"
+    "</head>"
+
+    "<body>"
+    "<div class=\"board\">"
+
+    "<div class=\"header\">"
+        "<div>"
+            "<div class=\"title\">Abfahrt</div>"
+            "<div class=\"subtitle\">"
+                "Departure board &middot; Gleis&uuml;bersicht"
+            "</div>"
+        "</div>"
+
+        "<div>"
+            "<div class=\"clock\">11:57</div>"
+            "<div class=\"date\">"
+                "SONNTAG, 13. DEZEMBER"
+            "</div>"
+        "</div>"
+    "</div>"
+
+    "<div class=\"columns\">"
+        "<div>ZUG</div>"
+        "<div>ZIEL / ZWISCHENHALTE</div>"
+        "<div>ABFAHRT</div>"
+        "<div>GL.</div>"
+    "</div>";
+
+//----------------------------------------------------------------------------------------
+// The departureRow defines how a departure row should looks like. It used
+// the style we defined in the header.
+//
+//----------------------------------------------------------------------------------------
+static const char *departureRow = 
+
+    "<div class=\"departure\">"
+    "<div class=\"train\">%s</div>"
+    "<div>"
+    "<div class=\"destination\">%s</div>"
+    "<div class=\"stops\">%s</div>"
+    "</div>"
+    "<div class=\"time\">%s</div>"
+    "<div class=\"platform\">%s</div>"
+    "</div>\n";
+
+//----------------------------------------------------------------------------------------
+// And here is he closing pitcher.
+//
+//----------------------------------------------------------------------------------------
+static const char *pageFooter =
+
+    "</div>"
+    "</body>"
+    "</html>";
+
+//----------------------------------------------------------------------------------------
+// Local variables.
+//
+//----------------------------------------------------------------------------------------
 CabDictionary cabDictionary;
+DepartureMap  departureMap;
+char          webPage[ 16000 ];
 
 //----------------------------------------------------------------------------------------
 //
@@ -39,6 +237,53 @@ CabDictionary cabDictionary;
 void initCabDictionary( ) {
 
     cabDictionary.cabHwm = 0;
+}
+
+//----------------------------------------------------------------------------------------
+//
+//   
+//----------------------------------------------------------------------------------------
+void setupDepartureMap( ) {
+
+    departureMap = {
+
+        .hwm = 4,
+
+        .map = {
+
+            {
+                .train       = "ICE 597",
+                .destination = "Hamburg Hbf",
+                .stops       = "Hannover",
+                .departure   = "12:04",
+                .platform    = "4"
+            },
+
+            {
+                .train       = "RE 45",
+                .destination = "Heidelberg Hbf",
+                .stops       = "Bretten",
+                .departure   = "12:12",
+                .platform    = "2"
+            },
+
+            {
+                .train       = "MEX 17",
+                .destination = "Stuttgart Hbf",
+                .stops       = "Pforzheim",
+                .departure   = "12:19",
+                .platform    = "5"
+            },
+
+            {
+                .train       = "RE 73",
+                .destination = "Karlsruhe Hbf",
+                .stops       = "Durlach",
+                .departure   = "12:34",
+                .platform    = "1"
+            }
+        }
+    };
 }
 
 //----------------------------------------------------------------------------------------
@@ -205,37 +450,63 @@ void handleMcpPacket22( const uint8_t *data, unsigned length, void *context ) {
 }
 
 //----------------------------------------------------------------------------------------
-// Packet 25: Model Time.
+// Packet 25: Model Time. We simply update our values in the departure map.
 //
 //----------------------------------------------------------------------------------------
 void handleMcpPacket25( const uint8_t *data, unsigned length, void *context ) {
 
-    unsigned hours      = data[ 2 ];
-    unsigned minutes    = data[ 3 ];
-    unsigned seconds    = data[ 4 ];
-    unsigned timeScale  = data[ 5 ];
-
-    // ??? what to do with it ?
-    // ??? we could rework cab dictionary with a CabDataBase structure and store 
-    // it there...
+    departureMap.hours      = data[ 2 ];
+    departureMap.minutes    = data[ 3 ];
+    departureMap.seconds    = data[ 4 ];
+    departureMap.timeScale  = data[ 5 ];
 }
 
 //----------------------------------------------------------------------------------------
-//
-//
+// The HTTP body contains the actual web page content. We construct with a 
+// series of snprintf calls the text string.
 //
 //----------------------------------------------------------------------------------------
 int buildHttpBody( char *body, size_t bodySize ) {
 
-    int n = snprintf( body, bodySize, "Hello from ECH-McP-Monitor!\n" );
+    int pos = 0;
 
-    return( n );
+    #if 0
+
+    pos = snprintf( body, bodySize, "Hello from ECH-McP-Monitor!\n" );
+
+    #else 
+
+    pos += snprintf( body + pos, bodySize - pos, "%s", pageHeader );
+
+    for (int i = 0; i < departureMap.hwm; i++) {
+
+        int n = snprintf(
+            body + pos,
+            bodySize - pos,
+            departureRow,
+            departureMap.map[i].train,
+            departureMap.map[i].destination,
+            departureMap.map[i].stops,
+            departureMap.map[i].departure,
+            departureMap.map[i].platform
+        );
+
+        if (n < 0 || (size_t)n >= bodySize - pos) return -1;
+
+        pos += n;
+    }
+
+    pos += snprintf( body  + pos, bodySize - pos, "%s", pageFooter );
+
+    #endif
+
+    return( pos );
 }
 
 //----------------------------------------------------------------------------------------
-// "buildHttpResponse" assembles the HTTP packet. It build the header and 
-// includes the body string. We are passed the response buffer, its size, the
-// body text and its length. After assembly, we return the number of bytes
+// "buildHttpResponse" assembles the complete HTTP packet. It build the header 
+// and includes the body string. We are passed the response buffer, its size, 
+// the body text and its length. After assembly, we return the number of bytes
 // the response has.
 //
 //----------------------------------------------------------------------------------------
@@ -249,7 +520,7 @@ int buildHttpResponse( char *response,
         response,
         responseSize,
         "HTTP/1.1 200 OK\r\n"
-        "Content-Type: text/plain; charset=utf-8\r\n"
+        "Content-Type: text/html; charset=utf-8\r\n"
         "Content-Length: %zu\r\n"
         "Connection: close\r\n"
         "\r\n"
@@ -265,13 +536,18 @@ int buildHttpResponse( char *response,
 
 
 //----------------------------------------------------------------------------------------
-//
+// Initialize the data display data structures.
 //
 //----------------------------------------------------------------------------------------
-// ??? need an init routine .... 
+void initDataDisplay( ) {
+
+    initCabDictionary( );
+    setupDepartureMap( );
+}
 
 //----------------------------------------------------------------------------------------
-// A simple packet handler for initial debug ....
+// Once we got a valid packet, the handler dispatches it to the respective
+// packet type handler.
 //
 //----------------------------------------------------------------------------------------
 void mcpPacketHandler( const uint8_t *data, unsigned length, void *context ) {
@@ -311,18 +587,23 @@ bool httpRequestHandler( const char *request,
 
     (void) request;  // We don't inspect the request yet.
 
-    char text[ 1024 ];
-    int  textLen = buildHttpBody( text, sizeof( text ));
+    *responseLength = 0;
 
-    if ( textLen >= 0 ) {
+    int len = buildHttpBody( webPage, sizeof( webPage ));
 
-        int len = buildHttpResponse( response, 
-                                     responseSize, 
-                                     text, 
-                                     static_cast<size_t>( textLen ));
+    if ( len < 0 ) return( false );
 
-        *responseLength = static_cast<size_t>( len );
-        return( true );
-    }
-    else return( false );
+    len = buildHttpResponse(
+        response,
+        responseSize,
+        webPage,
+        static_cast<size_t>( len )
+    );
+
+    if ( len < 0 || static_cast<size_t>( len ) >= responseSize )
+        return( false );
+
+    *responseLength = static_cast<size_t>( len );
+
+    return( true );
 }
