@@ -24,6 +24,19 @@
 //----------------------------------------------------------------------------------------
 #include "ECH-McP-Monitor.h"
 
+
+// ??? we need to work in the language locale. It affects not only date and 
+// time strings, bit also the string the web page templates.
+//
+// #include <locale.h>
+//
+// English
+// setlocale(LC_TIME, "en_US.UTF-8");
+//
+// German
+// setlocale(LC_TIME, "de_DE.UTF-8");
+
+
 //----------------------------------------------------------------------------------------
 // Local data for command line option parsing.
 //
