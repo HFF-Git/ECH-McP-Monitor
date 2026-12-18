@@ -213,17 +213,20 @@ void            httpServerClose( void );
 void            httpServerProcess( void );
 
 //----------------------------------------------------------------------------------------
+//
+//
+//----------------------------------------------------------------------------------------
+DepartureMap *getDepartureMap( );
+
+void          mcpPacketHandler( const uint8_t *data, 
+                                  unsigned length, 
+                                  void *context );
+
+//----------------------------------------------------------------------------------------
 // Function prototypes. Data display functions.
 //
 //----------------------------------------------------------------------------------------
-void            initDataDisplay( );
-
-char            *getCabName( uint16_t cabId );
-char            *getTrainName( uint16_t cabId );
-
-void            mcpPacketHandler( const uint8_t *data, 
-                                  unsigned length, 
-                                  void *context );
+void            initDeparturMap( );
 
 bool            httpRequestHandler( const char *request,
                                     char *response,

@@ -46,7 +46,7 @@ int setupProcessing( ) {
     parserInit( mcpPacketHandler, nullptr );
     if ( ! httpServerOpen( )) return ( 1 );
 
-   initDataDisplay( );
+   initDeparturMap( );
     return( 0 );
 }
 

@@ -44,6 +44,12 @@
 namespace {
 
 //----------------------------------------------------------------------------------------
+// Web Page size buffer.
+//
+//----------------------------------------------------------------------------------------
+constexpr int WEP_PAGE_BUF_SIZE = 16000;
+
+//----------------------------------------------------------------------------------------
 // Our DepartureBoard display is constructed from three text strings. The first
 // is the pageHeader. This header also contains all the style sheet information
 // so that we get a nice data layout. 
@@ -240,258 +246,7 @@ static const char *pageFooter =
 // Local variables.
 //
 //----------------------------------------------------------------------------------------
-CabDictionary cabDictionary;
-DepartureMap  departureMap;
-char          webPage[ 16000 ];
-
-//----------------------------------------------------------------------------------------
-//
-//   
-//----------------------------------------------------------------------------------------
-void initCabDictionary( ) {
-
-    cabDictionary.cabHwm = 0;
-}
-
-//----------------------------------------------------------------------------------------
-//
-//   
-//----------------------------------------------------------------------------------------
-void setupDepartureMap( ) {
-
-    departureMap = {
-
-        .hwm = 4,
-
-        .map = {
-
-            {
-                .engine      = "",
-                .train       = "ICE 597",
-                .destination = "Hamburg Hbf",
-                .stops       = "Hannover",
-                .departure   = "12:04",
-                .platform    = "4"
-            },
-
-            {
-                .engine      = "",
-                .train       = "RE 45",
-                .destination = "Heidelberg Hbf",
-                .stops       = "Bretten",
-                .departure   = "12:12",
-                .platform    = "2"
-            },
-
-            {
-                .engine      = "",
-                .train       = "MEX 17",
-                .destination = "Stuttgart Hbf",
-                .stops       = "Pforzheim",
-                .departure   = "12:19",
-                .platform    = "5"
-            },
-
-            {
-                .engine      = "",
-                .train       = "RE 73",
-                .destination = "Karlsruhe Hbf",
-                .stops       = "Durlach",
-                .departure   = "12:34",
-                .platform    = "1"
-            }
-        }
-    };
-}
-
-//----------------------------------------------------------------------------------------
-//
-//   
-//----------------------------------------------------------------------------------------
-void initDepartureMap( ) {
-
-    setupDepartureMap( );
-}
-
-//----------------------------------------------------------------------------------------
-// Look up a cab by its ID.
-//
-// Returns:
-//    >= 0 : index into the dictionary
-//      -1 : not found
-//----------------------------------------------------------------------------------------
-int lookupCab( uint16_t cabId ) {
-
-    int low  = 0;
-    int high = cabDictionary.cabHwm - 1;
-
-    while ( low <= high ) {
-
-        int mid = ( low + high ) / 2;
-
-        uint16_t id = cabDictionary.map[ mid ].cabId;
-
-        if ( id == cabId )
-            return mid;
-
-        if ( id < cabId )
-            low = mid + 1;
-        else
-            high = mid - 1;
-    }
-
-    return -1;
-}
-
-//----------------------------------------------------------------------------------------
-// Enter or update a cab entry. Existing entries are updated in place.
-// New entries are inserted in sorted order.
-//
-//----------------------------------------------------------------------------------------
-bool enterCabEntry( uint16_t cabId, const char *cabName, const char *trainName ) {
-
-    int index = lookupCab( cabId );
-
-    // Existing entry: update in place.
-
-    if ( index >= 0 ) {
-
-        CabInfo *entry = &cabDictionary.map[ index ];
-
-        strncpy( entry -> cabName, cabName, MCP_NAME_SIZE - 1 );
-        entry -> cabName[ MCP_NAME_SIZE - 2 ] = '\0';
-        entry -> cabName[ MCP_NAME_SIZE - 1 ] = '\0';
-
-        strncpy( entry -> trainName, trainName, MCP_NAME_SIZE - 1 );
-        entry -> cabName[ MCP_NAME_SIZE - 2 ] = '\0';
-        entry -> trainName[ MCP_NAME_SIZE - 1 ] = '\0';
-
-        return ( true );
-    }
-
-    // New entry: check available space.
-
-    if ( cabDictionary.cabHwm >= MCP_MAX_CAB_ENTRIES ) return ( false );
-
-    // Find insertion position.
-
-    index = 0;
-
-    while (( index < cabDictionary.cabHwm ) &&
-           ( cabDictionary.map[ index ].cabId < cabId )) index++;
-
-    // Make room for the new entry.
-
-    size_t count = cabDictionary.cabHwm - static_cast<size_t>( index );
-
-    memmove( &cabDictionary.map[ index + 1 ],
-             &cabDictionary.map[ index ],
-             count * sizeof( CabInfo ));
-
-    // Initialize new entry.
-
-    CabInfo *entry = &cabDictionary.map[ index ];
-
-    entry -> cabId = cabId;
-
-    strncpy( entry -> cabName, cabName, MCP_NAME_SIZE - 1 );
-    entry->cabName[ MCP_NAME_SIZE - 2 ] = '\0';
-    entry->cabName[ MCP_NAME_SIZE - 1 ] = '\0';
-
-    strncpy( entry -> trainName, trainName, MCP_NAME_SIZE - 1 );
-    entry->cabName[ MCP_NAME_SIZE - 2 ] = '\0';
-    entry->trainName[ MCP_NAME_SIZE - 1 ] = '\0';
-
-    // Update high water mark.
-
-    cabDictionary.cabHwm++;
-
-    return( true );
-}
-
-//----------------------------------------------------------------------------------------
-// Return the cab name.
-//
-//----------------------------------------------------------------------------------------
-char *getCabName( uint16_t cabId ) {
-
-    int index = lookupCab( cabId );
-
-    if ( index >= 0 ) return( cabDictionary.map[ index ].cabName );
-    else              return( nullptr );
-}
-
-//----------------------------------------------------------------------------------------
-// Return the train name.
-//
-//----------------------------------------------------------------------------------------
-char *getTrainName( uint16_t cabId ) {
-
-    int index = lookupCab( cabId );
-
-    if ( index >= 0 ) return( cabDictionary.map[ index ].trainName );
-    else              return( nullptr );
-}
-
-//----------------------------------------------------------------------------------------
-// Packet 18:
-//
-//----------------------------------------------------------------------------------------
-void handleMcpPacket18( const uint8_t *data, unsigned length, void *context ) {
-
-    uint16_t cabId = ( static_cast<uint16_t>( data[ 3 ] << 8 )) |
-                     ( static_cast<uint16_t>( data[ 2 ] ));
-
-}
-
-//----------------------------------------------------------------------------------------
-// Packet 19:
-//
-//----------------------------------------------------------------------------------------
-void handleMcpPacket19( const uint8_t *data, unsigned length, void *context ) {
-
-    uint16_t cabId = ( static_cast<uint16_t>( data[ 3 ] << 8 )) |
-                     ( static_cast<uint16_t>( data[ 2 ] ));
-
-}
-
-//----------------------------------------------------------------------------------------
-// Packet 25: Cab Names. We enter the cab name and train name in the cab
-// dictionary. Note that the names are NOT zero terminated. We just pass 
-// the pointers to the fields, entering the data is aware of this fact.
-//
-//----------------------------------------------------------------------------------------
-void handleMcpPacket20( const uint8_t *data, unsigned length, void *context ) {
-
-    uint16_t cabId = ( static_cast<uint16_t>( data[ 3 ] << 8 )) |
-                     ( static_cast<uint16_t>( data[ 2 ] ));
-
-    enterCabEntry( cabId,
-                   reinterpret_cast<const char *>( &data[ 4 ] ),
-                   reinterpret_cast<const char *>( &data[ 18 ] ));
-}
-
-//----------------------------------------------------------------------------------------
-//
-//
-//----------------------------------------------------------------------------------------
-void handleMcpPacket22( const uint8_t *data, unsigned length, void *context ) {
-
-    uint16_t cabId = ( static_cast<uint16_t>( data[ 3 ] << 8 )) |
-                     ( static_cast<uint16_t>( data[ 2 ] ));
-}
-
-//----------------------------------------------------------------------------------------
-// Packet 25: Model Time. We simply update our values in the departure map.
-//
-//----------------------------------------------------------------------------------------
-void handleMcpPacket25( const uint8_t *data, unsigned length, void *context ) {
-
-    departureMap.hours      = data[ 2 ];
-    departureMap.minutes    = data[ 3 ];
-    departureMap.seconds    = data[ 4 ];
-    departureMap.timeScale  = data[ 5 ];
-}
+char webPage[ WEP_PAGE_BUF_SIZE ];
 
 //----------------------------------------------------------------------------------------
 // Build the page header. The header template contains the web page intro, 
@@ -554,18 +309,20 @@ int buildHttpBody( char *body, size_t bodySize ) {
 
     #else 
 
+    DepartureMap *dMap = getDepartureMap( );
+
     pos += buildPageHeader( body + pos, bodySize - static_cast<size_t>( pos ));
 
-    for (int i = 0; i < departureMap.hwm; i++) {
+    for (int i = 0; i < dMap -> hwm; i++) {
 
         int n = snprintf( body + pos,
                           bodySize - static_cast<size_t>( pos ),
                           departureRow,
-                          departureMap.map[i].train,
-                          departureMap.map[i].destination,
-                          departureMap.map[i].stops,
-                          departureMap.map[i].departure,
-                          departureMap.map[i].platform
+                          dMap -> map[ i ].train,
+                          dMap -> map[ i ].destination,
+                          dMap -> map[ i ].stops,
+                          dMap -> map[ i ].departure,
+                          dMap -> map[ i ].platform
         );
 
         if (( n < 0 ) || 
@@ -612,47 +369,6 @@ int buildHttpResponse( char *response,
 }
 
 }; // namespace
-
-
-//----------------------------------------------------------------------------------------
-// Initialize the data display data structures.
-//
-//----------------------------------------------------------------------------------------
-void initDataDisplay( ) {
-
-    initCabDictionary( );
-    initDepartureMap( );
-}
-
-//----------------------------------------------------------------------------------------
-// Once we got a valid packet, the handler dispatches it to the respective
-// packet type handler.
-//
-//----------------------------------------------------------------------------------------
-void mcpPacketHandler( const uint8_t *data, unsigned length, void *context ) {
-
-    if ( getDebugModeFlag( )) {
-
-        printf( "Received packet: %u bytes\n", length );
-
-            for ( unsigned i = 0; i < length; i++ ) {
-
-                printf( "0x%02X ", data[ i ] );
-        }
-
-        printf( "\n" );
-    }
-
-    switch ( data[ 0 ] ) {
-
-        case 18: handleMcpPacket18( data, length, context ); break;
-        case 19: handleMcpPacket19( data, length, context ); break;
-        case 20: handleMcpPacket20( data, length, context ); break;
-        case 22: handleMcpPacket22( data, length, context ); break;
-        case 25: handleMcpPacket25( data, length, context ); break;
-        default: ;
-    }
-}
 
 //----------------------------------------------------------------------------------------
 // "httpRequestHandler" builds the HTTP response data. Two helper functions 
