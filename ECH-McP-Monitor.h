@@ -44,6 +44,7 @@
 #include <stdarg.h>
 #include <iostream>
 #include <fcntl.h>
+#include <time.h>
 #include <sys/types.h>
 #include <sys/socket.h>
 #include <netinet/in.h>
@@ -65,6 +66,7 @@
 #include <string.h>
 #include <errno.h>
 #include <stdarg.h>
+#include <time.h>
 #include <iostream>
 #include <io.h>
 #endif
@@ -149,6 +151,9 @@ struct CabDictionary {
 //----------------------------------------------------------------------------------------
 struct DepartureInfo {
 
+    uint16_t cabId;
+
+    char engine[ 16 ];
     char train[ 16 ];
     char destination[ 32 ];
     char stops[ 16 ];
@@ -156,12 +161,17 @@ struct DepartureInfo {
     char platform[ 16 ];
 };
 
+//----------------------------------------------------------------------------------------
+// The departure map is the structure from which we build the data display.
+// It contains the the actual model time and an array of departure lines.
+//   
+//----------------------------------------------------------------------------------------
 struct DepartureMap {
 
-    unsigned        hours;
-    unsigned        minutes;
-    unsigned        seconds;
-    unsigned        timeScale;
+    int             hours;
+    int             minutes;
+    int             seconds;
+    int             timeScale;
 
     int             hwm;
     DepartureInfo   map[ 16 ];

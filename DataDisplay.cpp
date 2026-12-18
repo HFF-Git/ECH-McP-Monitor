@@ -35,6 +35,7 @@ namespace {
 // is the pageHeader. This header also contains all the style sheet information
 // so that we get a nice data layout. 
 //   
+// The header template has two strings to put in, which are the date and time.
 //----------------------------------------------------------------------------------------
 static const char *pageHeader =
 
@@ -181,9 +182,9 @@ static const char *pageHeader =
         "</div>"
 
         "<div>"
-            "<div class=\"clock\">11:57</div>"
+            "<div class=\"clock\">%s</div>"
             "<div class=\"date\">"
-                "SONNTAG, 13. DEZEMBER"
+                "%s"
             "</div>"
         "</div>"
     "</div>"
@@ -252,6 +253,7 @@ void setupDepartureMap( ) {
         .map = {
 
             {
+                .engine      = "",
                 .train       = "ICE 597",
                 .destination = "Hamburg Hbf",
                 .stops       = "Hannover",
@@ -260,6 +262,7 @@ void setupDepartureMap( ) {
             },
 
             {
+                .engine      = "",
                 .train       = "RE 45",
                 .destination = "Heidelberg Hbf",
                 .stops       = "Bretten",
@@ -268,6 +271,7 @@ void setupDepartureMap( ) {
             },
 
             {
+                .engine      = "",
                 .train       = "MEX 17",
                 .destination = "Stuttgart Hbf",
                 .stops       = "Pforzheim",
@@ -276,6 +280,7 @@ void setupDepartureMap( ) {
             },
 
             {
+                .engine      = "",
                 .train       = "RE 73",
                 .destination = "Karlsruhe Hbf",
                 .stops       = "Durlach",
@@ -284,6 +289,15 @@ void setupDepartureMap( ) {
             }
         }
     };
+}
+
+//----------------------------------------------------------------------------------------
+//
+//   
+//----------------------------------------------------------------------------------------
+void initDepartureMap( ) {
+
+    setupDepartureMap( );
 }
 
 //----------------------------------------------------------------------------------------
@@ -332,9 +346,11 @@ bool enterCabEntry( uint16_t cabId, const char *cabName, const char *trainName )
         CabInfo *entry = &cabDictionary.map[ index ];
 
         strncpy( entry -> cabName, cabName, MCP_NAME_SIZE - 1 );
+        entry -> cabName[ MCP_NAME_SIZE - 2 ] = '\0';
         entry -> cabName[ MCP_NAME_SIZE - 1 ] = '\0';
 
         strncpy( entry -> trainName, trainName, MCP_NAME_SIZE - 1 );
+        entry -> cabName[ MCP_NAME_SIZE - 2 ] = '\0';
         entry -> trainName[ MCP_NAME_SIZE - 1 ] = '\0';
 
         return ( true );
@@ -365,10 +381,12 @@ bool enterCabEntry( uint16_t cabId, const char *cabName, const char *trainName )
 
     entry -> cabId = cabId;
 
-    strncpy( entry->cabName, cabName, MCP_NAME_SIZE - 1 );
+    strncpy( entry -> cabName, cabName, MCP_NAME_SIZE - 1 );
+    entry->cabName[ MCP_NAME_SIZE - 2 ] = '\0';
     entry->cabName[ MCP_NAME_SIZE - 1 ] = '\0';
 
-    strncpy( entry->trainName, trainName, MCP_NAME_SIZE - 1 );
+    strncpy( entry -> trainName, trainName, MCP_NAME_SIZE - 1 );
+    entry->cabName[ MCP_NAME_SIZE - 2 ] = '\0';
     entry->trainName[ MCP_NAME_SIZE - 1 ] = '\0';
 
     // Update high water mark.
@@ -426,7 +444,8 @@ void handleMcpPacket19( const uint8_t *data, unsigned length, void *context ) {
 
 //----------------------------------------------------------------------------------------
 // Packet 25: Cab Names. We enter the cab name and train name in the cab
-// dictionary.
+// dictionary. Note that the names are NOT zero terminated. We just pass 
+// the pointers to the fields, entering the data is aware of this fact.
 //
 //----------------------------------------------------------------------------------------
 void handleMcpPacket20( const uint8_t *data, unsigned length, void *context ) {
@@ -435,8 +454,8 @@ void handleMcpPacket20( const uint8_t *data, unsigned length, void *context ) {
                      ( static_cast<uint16_t>( data[ 2 ] ));
 
     enterCabEntry( cabId,
-                   reinterpret_cast<const char *>( &data[ 5 ] ),
-                   reinterpret_cast<const char *>( &data[ 19 ] ));
+                   reinterpret_cast<const char *>( &data[ 4 ] ),
+                   reinterpret_cast<const char *>( &data[ 18 ] ));
 }
 
 //----------------------------------------------------------------------------------------
@@ -462,6 +481,52 @@ void handleMcpPacket25( const uint8_t *data, unsigned length, void *context ) {
 }
 
 //----------------------------------------------------------------------------------------
+// Build the page header. The header template contains the web page intro, 
+// the CSS style sheet and two place holders for date and time. We build the
+// date string from the actual time. The model time is coming from an McP
+// packet.
+//
+//----------------------------------------------------------------------------------------
+int buildPageHeader( char *head, size_t headSize ) {
+
+    int         pos     = 0;
+    time_t      now     = time( nullptr );
+    struct tm   *today  = localtime( &now );
+    char        dateStr[ 32 ];
+    char        dayStr[4];
+
+    const char *timeStr = "13:37";
+
+    strftime( dateStr, sizeof( dateStr ), "%A, %B", today);
+    snprintf(dayStr, sizeof( dayStr ), " %d", today->tm_mday );
+    strcat( dateStr, dayStr );
+   
+    pos += snprintf( head + pos, 
+                     headSize - static_cast<size_t>( pos ), 
+                     pageHeader, 
+                     timeStr, 
+                     dateStr );
+
+    return( pos );
+}
+
+//----------------------------------------------------------------------------------------
+// Build the page footer.
+//
+//----------------------------------------------------------------------------------------
+int buildPageFooter( char *footer, size_t footerSize ) {
+
+    int pos = 0;
+
+    pos += snprintf( footer  + pos, 
+                     footerSize - static_cast<size_t>( pos ), 
+                     "%s", 
+                     pageFooter );
+
+    return( pos );
+}
+
+//----------------------------------------------------------------------------------------
 // The HTTP body contains the actual web page content. We construct with a 
 // series of snprintf calls the text string.
 //
@@ -476,27 +541,28 @@ int buildHttpBody( char *body, size_t bodySize ) {
 
     #else 
 
-    pos += snprintf( body + pos, bodySize - pos, "%s", pageHeader );
+    pos += buildPageHeader( body + pos, bodySize - static_cast<size_t>( pos ));
 
     for (int i = 0; i < departureMap.hwm; i++) {
 
-        int n = snprintf(
-            body + pos,
-            bodySize - pos,
-            departureRow,
-            departureMap.map[i].train,
-            departureMap.map[i].destination,
-            departureMap.map[i].stops,
-            departureMap.map[i].departure,
-            departureMap.map[i].platform
+        int n = snprintf( body + pos,
+                          bodySize - static_cast<size_t>( pos ),
+                          departureRow,
+                          departureMap.map[i].train,
+                          departureMap.map[i].destination,
+                          departureMap.map[i].stops,
+                          departureMap.map[i].departure,
+                          departureMap.map[i].platform
         );
 
-        if (n < 0 || (size_t)n >= bodySize - pos) return -1;
+        if (( n < 0 ) || 
+            ( static_cast<size_t>( n ) >= bodySize - static_cast<size_t>( pos ))) 
+            return -1;
 
         pos += n;
     }
 
-    pos += snprintf( body  + pos, bodySize - pos, "%s", pageFooter );
+    pos += buildPageFooter( body + pos,bodySize - static_cast<size_t>( pos )); 
 
     #endif
 
@@ -542,7 +608,7 @@ int buildHttpResponse( char *response,
 void initDataDisplay( ) {
 
     initCabDictionary( );
-    setupDepartureMap( );
+    initDepartureMap( );
 }
 
 //----------------------------------------------------------------------------------------
@@ -593,11 +659,10 @@ bool httpRequestHandler( const char *request,
 
     if ( len < 0 ) return( false );
 
-    len = buildHttpResponse(
-        response,
-        responseSize,
-        webPage,
-        static_cast<size_t>( len )
+    len = buildHttpResponse( response,
+                             responseSize,
+                             webPage,
+                             static_cast<size_t>( len )
     );
 
     if ( len < 0 || static_cast<size_t>( len ) >= responseSize )

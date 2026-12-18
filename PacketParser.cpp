@@ -190,7 +190,7 @@ bool isValidPacketType( uint8_t type, unsigned *specialLen ) {
 
         case 18: *specialLen = 2; return( true );
         case 19: *specialLen = 2; return( true );
-        case 20: *specialLen = 0; return( true );
+        case 20: *specialLen = 2; return( true );
         case 22: *specialLen = 2; return( true );
         case 25: *specialLen = 0; return( true );
         default: *specialLen = 0;
