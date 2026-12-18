@@ -126,7 +126,6 @@ unsigned            pHead;
 unsigned            pCount;
 unsigned            packetLen;
 PacketCallback      pCallback;
-void                *pUserData;
 
 //----------------------------------------------------------------------------------------
 // "put" a byte into the receive buffer.
@@ -293,7 +292,7 @@ void parserStateMachine( ) {
 
                     if ( pCallback != nullptr ) {
 
-                        pCallback( tmpBuf, packetLen, pUserData );
+                        pCallback( tmpBuf, packetLen );
                     }
                 }
                 else {
@@ -330,14 +329,13 @@ void parserStateMachine( ) {
 // The callback function is called when a complete valid packet is received. 
 //
 //----------------------------------------------------------------------------------------
-void parserInit( PacketCallback callback, void *uData ) {
+void parserInit( PacketCallback callback ) {
 
     pState      = STATE_SCAN;
     pHead       = 0;
     pCount      = 0;
     packetLen   = 0;
     pCallback   = callback;
-    pUserData   = uData;
 }
 
 //----------------------------------------------------------------------------------------

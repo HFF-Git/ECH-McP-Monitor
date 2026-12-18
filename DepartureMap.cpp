@@ -30,6 +30,38 @@
 namespace {
 
 //----------------------------------------------------------------------------------------
+// The application maintains a Cab Dictionary with the cabId ( "Fahrtregler" )
+// and the configured cab name and train name. It is a sorted table which we
+// need to look up the names for the cabId.
+//
+//----------------------------------------------------------------------------------------
+constexpr unsigned MCP_NAME_SIZE        = 16;
+constexpr unsigned MCP_MAX_CAB_ENTRIES  = 256;
+
+//----------------------------------------------------------------------------------------
+// "CabInfo" is a dictionary for cabIds. They are called "Fahrtregler" in the
+// McP speak. We just have an array of cabIds and keep the engine name and 
+// train name. We get these names from the McP packet type 20.
+//
+// The dictionary is a simple sorted array, we do a binary search when we need
+// the names.
+//   
+//----------------------------------------------------------------------------------------
+struct CabInfo {
+
+    uint16_t cabId;
+    char     cabName[ MCP_NAME_SIZE ];
+    char     trainName[ MCP_NAME_SIZE ];
+};
+
+struct CabDictionary {
+
+    uint16_t cabHwm;
+    CabInfo  map[ MCP_MAX_CAB_ENTRIES ];
+
+};
+
+//----------------------------------------------------------------------------------------
 // Local variables.
 //
 //----------------------------------------------------------------------------------------
@@ -37,25 +69,29 @@ CabDictionary cabDictionary;
 DepartureMap  departureMap;
 
 //----------------------------------------------------------------------------------------
-//
+// Setup Cab Dictionary.
 //   
 //----------------------------------------------------------------------------------------
 void setupCabDictionary( ) {
 
     cabDictionary.cabHwm = 0;
+    memset( cabDictionary.map, 0, sizeof( cabDictionary.map ));
 }
 
 //----------------------------------------------------------------------------------------
-//
+// Setup Departure Map.
 //   
+// ??? for now fake it....
 //----------------------------------------------------------------------------------------
 void setupDepartureMap( ) {
 
-    // ??? for now fake it....
-
     departureMap = {
 
-        .hwm = 4,
+        .hours      = 15,
+        .minutes    = 10,
+        .seconds    = 0,
+        .timeScale  = 0,
+        .hwm        = 4,
 
         .map = {
 
@@ -99,11 +135,9 @@ void setupDepartureMap( ) {
 }
 
 //----------------------------------------------------------------------------------------
-// Look up a cab by its ID.
+// Look up a cab by its ID. We return an index of the entry found or a -1 if
+// not found.
 //
-// Returns:
-//    >= 0 : index into the dictionary
-//      -1 : not found
 //----------------------------------------------------------------------------------------
 int lookupCab( uint16_t cabId ) {
 
@@ -129,11 +163,13 @@ int lookupCab( uint16_t cabId ) {
 }
 
 //----------------------------------------------------------------------------------------
-// Enter or update a cab entry. Existing entries are updated in place.
-// New entries are inserted in sorted order.
+// Enter or update a cab entry. Existing entries are updated in place. New 
+// entries are inserted in sorted order.
 //
 //----------------------------------------------------------------------------------------
-bool enterCabEntry( uint16_t cabId, const char *cabName, const char *trainName ) {
+bool enterCabEntry( uint16_t cabId, 
+                    const char *cabName, 
+                    const char *trainName ) {
 
     int index = lookupCab( cabId );
 
@@ -219,10 +255,19 @@ char *getTrainName( uint16_t cabId ) {
 }
 
 //----------------------------------------------------------------------------------------
-// Packet 18:
+//
 //
 //----------------------------------------------------------------------------------------
-void handleMcpPacket18( const uint8_t *data, unsigned length, void *context ) {
+
+// ??? need some routines to insert a new line in the departure map, shifting
+// out the old. Also, check if it is just an update on the train displayed.
+
+
+//----------------------------------------------------------------------------------------
+// Handle Packet 18:
+//
+//----------------------------------------------------------------------------------------
+void handleMcpPacket18( const uint8_t *data, unsigned length ) {
 
     uint16_t cabId = ( static_cast<uint16_t>( data[ 3 ] << 8 )) |
                      ( static_cast<uint16_t>( data[ 2 ] ));
@@ -230,10 +275,10 @@ void handleMcpPacket18( const uint8_t *data, unsigned length, void *context ) {
 }
 
 //----------------------------------------------------------------------------------------
-// Packet 19:
+// Handle Packet 19:
 //
 //----------------------------------------------------------------------------------------
-void handleMcpPacket19( const uint8_t *data, unsigned length, void *context ) {
+void handleMcpPacket19( const uint8_t *data, unsigned length ) {
 
     uint16_t cabId = ( static_cast<uint16_t>( data[ 3 ] << 8 )) |
                      ( static_cast<uint16_t>( data[ 2 ] ));
@@ -241,12 +286,12 @@ void handleMcpPacket19( const uint8_t *data, unsigned length, void *context ) {
 }
 
 //----------------------------------------------------------------------------------------
-// Packet 25: Cab Names. We enter the cab name and train name in the cab
-// dictionary. Note that the names are NOT zero terminated. We just pass 
+// Handle Packet 25: Cab Names. We enter the cab name and train name in the 
+// cab dictionary. Note that the names are NOT zero terminated. We just pass 
 // the pointers to the fields, entering the data is aware of this fact.
 //
 //----------------------------------------------------------------------------------------
-void handleMcpPacket20( const uint8_t *data, unsigned length, void *context ) {
+void handleMcpPacket20( const uint8_t *data, unsigned length ) {
 
     uint16_t cabId = ( static_cast<uint16_t>( data[ 3 ] << 8 )) |
                      ( static_cast<uint16_t>( data[ 2 ] ));
@@ -257,27 +302,26 @@ void handleMcpPacket20( const uint8_t *data, unsigned length, void *context ) {
 }
 
 //----------------------------------------------------------------------------------------
-//
+// Handle Packet 22:
 //
 //----------------------------------------------------------------------------------------
-void handleMcpPacket22( const uint8_t *data, unsigned length, void *context ) {
+void handleMcpPacket22( const uint8_t *data, unsigned length ) {
 
     uint16_t cabId = ( static_cast<uint16_t>( data[ 3 ] << 8 )) |
                      ( static_cast<uint16_t>( data[ 2 ] ));
 }
 
 //----------------------------------------------------------------------------------------
-// Packet 25: Model Time. We simply update our values in the departure map.
+// Handle Packet 25: Update the model time in the departure map.
 //
 //----------------------------------------------------------------------------------------
-void handleMcpPacket25( const uint8_t *data, unsigned length, void *context ) {
+void handleMcpPacket25( const uint8_t *data, unsigned length ) {
 
     departureMap.hours      = data[ 2 ];
     departureMap.minutes    = data[ 3 ];
     departureMap.seconds    = data[ 4 ];
     departureMap.timeScale  = data[ 5 ];
 }
-
 
 } // namespace
 
@@ -305,7 +349,7 @@ DepartureMap *getDepartureMap( ) {
 // packet type handler.
 //
 //----------------------------------------------------------------------------------------
-void mcpPacketHandler( const uint8_t *data, unsigned length, void *context ) {
+void mcpPacketHandler( const uint8_t *data, unsigned length ) {
 
     if ( getDebugModeFlag( )) {
 
@@ -321,11 +365,11 @@ void mcpPacketHandler( const uint8_t *data, unsigned length, void *context ) {
 
     switch ( data[ 0 ] ) {
 
-        case 18: handleMcpPacket18( data, length, context ); break;
-        case 19: handleMcpPacket19( data, length, context ); break;
-        case 20: handleMcpPacket20( data, length, context ); break;
-        case 22: handleMcpPacket22( data, length, context ); break;
-        case 25: handleMcpPacket25( data, length, context ); break;
+        case 18: handleMcpPacket18( data, length ); break;
+        case 19: handleMcpPacket19( data, length ); break;
+        case 20: handleMcpPacket20( data, length ); break;
+        case 22: handleMcpPacket22( data, length ); break;
+        case 25: handleMcpPacket25( data, length ); break;
         default: ;
     }
 }

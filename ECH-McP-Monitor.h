@@ -92,7 +92,7 @@ enum CmdLineResult {
 };
 
 //----------------------------------------------------------------------------------------
-//
+// Input data processing. Reading in a data returns the following status.
 //
 //----------------------------------------------------------------------------------------
 enum InputResult {
@@ -112,38 +112,12 @@ enum InputResult {
 extern "C" {
 #endif
 
-typedef void (*PacketCallback)( const uint8_t *data, unsigned length, void *uData );
+typedef void (*PacketCallback)( const uint8_t *data, unsigned length );
 
 #ifdef __cplusplus
 }
 #endif
 
-//----------------------------------------------------------------------------------------
-// The application maintains a Cab Dictionary with the cabId ( "Fahrtregler" )
-// and the configured cab name and train name. It is a sorted table which we
-// need to look up the names for the cabId.
-//
-//----------------------------------------------------------------------------------------
-constexpr unsigned MCP_NAME_SIZE        = 16;
-constexpr unsigned MCP_MAX_CAB_ENTRIES  = 256;
-
-//----------------------------------------------------------------------------------------
-//
-//   
-//----------------------------------------------------------------------------------------
-struct CabInfo {
-
-    uint16_t cabId;
-    char     cabName[ MCP_NAME_SIZE ];
-    char     trainName[ MCP_NAME_SIZE ];
-};
-
-struct CabDictionary {
-
-    uint16_t cabHwm;
-    CabInfo  map[ MCP_MAX_CAB_ENTRIES ];
-
-};
 
 //----------------------------------------------------------------------------------------
 //
@@ -201,7 +175,7 @@ void            closeInFile( void );
 // Function prototypes. Data Stream processing.
 //
 //----------------------------------------------------------------------------------------
-void            parserInit( PacketCallback callback, void *uData );
+void            parserInit( PacketCallback callback );
 void            parserProcessBytes( );
 
 //----------------------------------------------------------------------------------------
@@ -219,8 +193,7 @@ void            httpServerProcess( void );
 DepartureMap *getDepartureMap( );
 
 void          mcpPacketHandler( const uint8_t *data, 
-                                  unsigned length, 
-                                  void *context );
+                                unsigned length );
 
 //----------------------------------------------------------------------------------------
 // Function prototypes. Data display functions.
@@ -232,5 +205,3 @@ bool            httpRequestHandler( const char *request,
                                     char *response,
                                     size_t responseSize,
                                     size_t *responseLength );
-
-

@@ -43,7 +43,7 @@ int setupProcessing( ) {
     bool pStat = openInFile( getInFile( ));
     if ( ! pStat ) return( 1 );
 
-    parserInit( mcpPacketHandler, nullptr );
+    parserInit( mcpPacketHandler );
     if ( ! httpServerOpen( )) return ( 1 );
 
    initDeparturMap( );
