@@ -39,7 +39,9 @@ add_executable( ${PROJECT_NAME}
     ConfigOpt.cpp 
     InFileCom.cpp
     PacketParser.cpp
+    Mcp-Msg-Server.cpp
     HttpServer.cpp
+    TrainMap.cpp
     DepartureMap.cpp
     DataDisplay.cpp
 )

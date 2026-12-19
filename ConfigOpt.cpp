@@ -37,7 +37,9 @@ namespace {
 constexpr int MAX_FILE_PATH_SIZE = 256;
 
 char inFileName[ MAX_FILE_PATH_SIZE ]   = { 0 };
+char cfgFileName[ MAX_FILE_PATH_SIZE ]  = { 0 };
 char logFileName[ MAX_FILE_PATH_SIZE ]  = { 0 };
+
 bool debugModeEnabled                   = false;
 bool logModeEnabled                     = false;
 bool verboseFlag                        = false;
@@ -53,7 +55,8 @@ enum {
     CL_ARG_VAL_VERBOSE,
     CL_ARG_VAL_DEBUG,
     CL_ARG_VAL_IN_FILE,
-    CL_ARG_VAL_LOG_FILE,
+    CL_ARG_VAL_CFG_FILE,
+    CL_ARG_VAL_LOG_FILE
 };
 
 enum {
@@ -79,6 +82,7 @@ const CmdLineOptions optionTable[ ] = {
     { "version",    CL_OPT_NO_ARGUMENT,       CL_ARG_VAL_VERSION },
     { "verbose",    CL_OPT_NO_ARGUMENT,       CL_ARG_VAL_VERBOSE },
     { "debug",      CL_OPT_NO_ARGUMENT,       CL_ARG_VAL_DEBUG },
+    { "configfile", CL_OPT_REQUIRED_ARGUMENT, CL_ARG_VAL_CFG_FILE },
     { "logfile",    CL_OPT_REQUIRED_ARGUMENT, CL_ARG_VAL_LOG_FILE },
     { nullptr,      CL_OPT_NO_ARGUMENT,       0 }
 };
@@ -124,6 +128,7 @@ void printHelp( ) {
     printf( "  --version              Display program version\n" );
     printf( "  --verbose              Enable verbose output\n" );
     printf( "  --debug                Enable debug mode\n" );
+    printf( "  --configfile           Specify config file\n" );
     printf( "  --logfile=<file>       Specify log file\n" );
 }
 
@@ -161,6 +166,7 @@ CmdLineResult processCmdLineOptions( int argc, char *argv[ ] ) {
     debugModeEnabled    = false;
     logModeEnabled      = false;
     inFileName[ 0 ]     = '\0';
+    cfgFileName[ 0 ]    = '\0';
     logFileName[ 0 ]    = '\0';
 
     for ( int i = 1; i < argc; i++ ) {
@@ -258,6 +264,13 @@ CmdLineResult processCmdLineOptions( int argc, char *argv[ ] ) {
 
                 } break;
 
+                case CL_ARG_VAL_CFG_FILE: {
+
+                    if ( !copyFileName( cfgFileName, optArg )) 
+                        return ( CMD_LINE_ERROR );
+
+                } break;
+
                 case CL_ARG_VAL_IN_FILE: {
 
                     if ( !copyFileName( inFileName, optArg )) 
@@ -294,6 +307,11 @@ CmdLineResult processCmdLineOptions( int argc, char *argv[ ] ) {
 const char *getInFile( ) {
 
     return ( inFileName );
+}
+
+const char *getConfigFile( ) {
+
+    return ( logFileName );
 }
 
 const char *getLogFile( ) {

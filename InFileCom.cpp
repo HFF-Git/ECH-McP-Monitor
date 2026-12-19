@@ -1,6 +1,6 @@
 //----------------------------------------------------------------------------------------
 //
-//  ECH-McP-Monitor - File Input Processing
+//  ECH-McP-Monitor - Debug File Input Processing
 //
 //----------------------------------------------------------------------------------------
 // Part of the monitor is to read a stream of bytes from a serial port or from a

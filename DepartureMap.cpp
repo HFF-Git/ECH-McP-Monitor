@@ -263,113 +263,96 @@ char *getTrainName( uint16_t cabId ) {
 // out the old. Also, check if it is just an update on the train displayed.
 
 
-//----------------------------------------------------------------------------------------
-// Handle Packet 18:
-//
-//----------------------------------------------------------------------------------------
-void handleMcpPacket18( const uint8_t *data, unsigned length ) {
-
-    uint16_t cabId = ( static_cast<uint16_t>( data[ 3 ] << 8 )) |
-                     ( static_cast<uint16_t>( data[ 2 ] ));
 
 }
 
-//----------------------------------------------------------------------------------------
-// Handle Packet 19:
-//
-//----------------------------------------------------------------------------------------
-void handleMcpPacket19( const uint8_t *data, unsigned length ) {
 
-    uint16_t cabId = ( static_cast<uint16_t>( data[ 3 ] << 8 )) |
-                     ( static_cast<uint16_t>( data[ 2 ] ));
 
+#if 0
+
+// new departure code....
+
+bool enterTrain( DepartureMap &dm, uint16_t cabId, uint16_t time ) {
+
+    // Remove an existing entry for this train, if any.
+    removeTrain( dm, cabId );
+
+    // Check capacity.
+    if ( dm.hwm >= MAX_DEPARTURES )
+        return false;
+
+    // Find insertion position.
+    size_t pos = 0;
+
+    while ( pos < dm.hwm && dm.map[pos].time <= time )
+        ++pos;
+
+    // Make room.
+    for ( size_t i = dm.hwm; i > pos; --i )
+        dm.map[i] = dm.map[i - 1];
+
+    // Insert new entry.
+    dm.map[pos].cabId = cabId;
+    dm.map[pos].time  = time;
+
+    ++dm.hwm;
+
+    return true;
 }
 
-//----------------------------------------------------------------------------------------
-// Handle Packet 25: Cab Names. We enter the cab name and train name in the 
-// cab dictionary. Note that the names are NOT zero terminated. We just pass 
-// the pointers to the fields, entering the data is aware of this fact.
-//
-//----------------------------------------------------------------------------------------
-void handleMcpPacket20( const uint8_t *data, unsigned length ) {
 
-    uint16_t cabId = ( static_cast<uint16_t>( data[ 3 ] << 8 )) |
-                     ( static_cast<uint16_t>( data[ 2 ] ));
+bool removeTrain( DepartureMap &dm, uint16_t cabId ) {
 
-    enterCabEntry( cabId,
-                   reinterpret_cast<const char *>( &data[ 4 ] ),
-                   reinterpret_cast<const char *>( &data[ 18 ] ));
+    // Find train.
+    size_t pos = 0;
+
+    while ( pos < dm.hwm && dm.map[pos].cabId != cabId )
+        ++pos;
+
+    // Not found.
+    if ( pos == dm.hwm )
+        return false;
+
+    // Close the gap.
+    for ( size_t i = pos; i + 1 < dm.hwm; ++i )
+        dm.map[i] = dm.map[i + 1];
+
+    --dm.hwm;
+
+    return true;
 }
 
-//----------------------------------------------------------------------------------------
-// Handle Packet 22:
-//
-//----------------------------------------------------------------------------------------
-void handleMcpPacket22( const uint8_t *data, unsigned length ) {
 
-    uint16_t cabId = ( static_cast<uint16_t>( data[ 3 ] << 8 )) |
-                     ( static_cast<uint16_t>( data[ 2 ] ));
+
+for ( size_t i = 0; i < DISPLAY_LINES; ++i ) {
+
+    if ( i < dm.hwm )
+        displayTrain( i, dm.map[i] );
+    else
+        clearLine( i );
 }
 
-//----------------------------------------------------------------------------------------
-// Handle Packet 25: Update the model time in the departure map.
-//
-//----------------------------------------------------------------------------------------
-void handleMcpPacket25( const uint8_t *data, unsigned length ) {
 
-    departureMap.hours      = data[ 2 ];
-    departureMap.minutes    = data[ 3 ];
-    departureMap.seconds    = data[ 4 ];
-    departureMap.timeScale  = data[ 5 ];
+\[
+time = day \times 1440 + hour \times 60 + minute
+\]
+
+
+int32_t makeAbsoluteTime( uint8_t hours, uint8_t minutes ) {
+
+    uint32_t time = hours * 60 + minutes;
+
+    uint32_t day = currentTime / 1440;
+
+    // If the scheduled time is substantially earlier
+    // than the current time, assume tomorrow.
+    if ( time < currentTime % 1440 )
+        ++day;
+
+    return day * 1440 + time;
 }
 
-} // namespace
+uint8_t hours   = (entry.time % 1440) / 60;
+uint8_t minutes = entry.time % 60;
 
-//----------------------------------------------------------------------------------------
-// Initialize the data display data structures.
-//
-//----------------------------------------------------------------------------------------
-void initDeparturMap( ) {
-
-    setupCabDictionary( );
-    setupDepartureMap( );
-}
-
-//----------------------------------------------------------------------------------------
-// Getter function.
-//
-//----------------------------------------------------------------------------------------
-DepartureMap *getDepartureMap( ) {
-
-    return( &departureMap );
-}
-
-//----------------------------------------------------------------------------------------
-// Once we got a valid packet, the handler dispatches it to the respective
-// packet type handler.
-//
-//----------------------------------------------------------------------------------------
-void mcpPacketHandler( const uint8_t *data, unsigned length ) {
-
-    if ( getDebugModeFlag( )) {
-
-        printf( "Received packet: %u bytes\n", length );
-
-            for ( unsigned i = 0; i < length; i++ ) {
-
-                printf( "0x%02X ", data[ i ] );
-        }
-
-        printf( "\n" );
-    }
-
-    switch ( data[ 0 ] ) {
-
-        case 18: handleMcpPacket18( data, length ); break;
-        case 19: handleMcpPacket19( data, length ); break;
-        case 20: handleMcpPacket20( data, length ); break;
-        case 22: handleMcpPacket22( data, length ); break;
-        case 25: handleMcpPacket25( data, length ); break;
-        default: ;
-    }
-}
+#endif

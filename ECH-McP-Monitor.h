@@ -119,10 +119,50 @@ typedef void (*PacketCallback)( const uint8_t *data, unsigned length );
 #endif
 
 
+struct TrainInfo {
+
+    uint16_t    cabId;
+
+    char        engine[ 16 ];
+    char        train[ 16 ];
+    char        destination[ 32 ];
+    char        stops[ 32 ];
+   // char        departure[ 16 ];
+   // char        platform[ 16 ];
+};
+
+struct TrainMap {
+
+    int         hwm;
+    TrainInfo   map[ 16 ];
+};
+
+
+
+
 //----------------------------------------------------------------------------------------
 //
-//   
+// ??? rework to new scheme...  
 //----------------------------------------------------------------------------------------
+#if 0
+struct DepartureInfo {
+
+    uint16_t    cabId;
+
+    int         hours;
+    int         minutes;
+    int         seconds;
+
+    uint16_t    platform;
+};
+
+struct DepartureMap {
+
+    int             hwm;
+    DepartureInfo   map[ 16 ];
+};
+#endif
+
 struct DepartureInfo {
 
     uint16_t cabId;
@@ -130,7 +170,7 @@ struct DepartureInfo {
     char engine[ 16 ];
     char train[ 16 ];
     char destination[ 32 ];
-    char stops[ 16 ];
+    char stops[ 32 ];
     char departure[ 16 ];
     char platform[ 16 ];
 };
@@ -159,6 +199,7 @@ CmdLineResult   processCmdLineOptions( int argc, char *argv[ ] );
 
 const char      *getInFile( );
 const char      *getLogFile( );
+const char      *getConfigFile( );
 bool            getVerboseFlag( );
 bool            getDebugModeFlag( );
 bool            getLogModeFlag( );
@@ -205,3 +246,20 @@ bool            httpRequestHandler( const char *request,
                                     char *response,
                                     size_t responseSize,
                                     size_t *responseLength );
+
+
+//----------------------------------------------------------------------------------------
+// Function prototypes. Train Map.
+//
+//----------------------------------------------------------------------------------------
+void initTrainMap( TrainMap &tm );
+
+bool loadTrainMap( const char *filename,
+                   TrainMap &tm,
+                   std::string *error = nullptr );
+
+TrainInfo *findTrain( TrainMap &tm, uint16_t cabId );
+
+const TrainInfo *findTrain( const TrainMap &tm, uint16_t cabId );
+
+
