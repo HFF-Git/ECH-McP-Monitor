@@ -1,14 +1,18 @@
 
 //----------------------------------------------------------------------------------------
 //
-//  ECH-McP-Monitor - a ...
+//  ECH-McP-Monitor - Train Map
 //
 //----------------------------------------------------------------------------------------
-// ...
+// The train map is the data structure to keep all static train data. The data
+// is read in at program start from the "trainfile" command line parameter. A
+// train not defined in this map does not exist. A train info item contains
+// the cabId ( McP Fahrtregler ), the engine and train name, the destination 
+// and perhaps some stops on the way to destination.
 //
 //----------------------------------------------------------------------------------------
 //
-// ECH-McP-Monitor - a ...
+// ECH-McP-Monitor - Train Map
 // Copyright (C) 2026 - 2027 Helmut Fieres
 //
 // This program is free software: you can redistribute it and/or modify it under
@@ -24,55 +28,44 @@
 //----------------------------------------------------------------------------------------
 #include "ECH-McP-Monitor.h"
 
-
 //----------------------------------------------------------------------------------------
 // Local data for command line option parsing.
 //
 //----------------------------------------------------------------------------------------
 namespace {
 
-    constexpr int MAX_TRAINS = 256;
-
-
-} // namespace
-
 //----------------------------------------------------------------------------------------
-// Initialize train map
+// Global variable.
 //
 //----------------------------------------------------------------------------------------
-void initTrainMap( TrainMap &tm ) {
-
-    tm.hwm = 0;
-}
+TrainMap trainMap;
 
 //----------------------------------------------------------------------------------------
 // Skip whitespace
 //
 //----------------------------------------------------------------------------------------
-static char *skipSpaces( char *p )
-{
-    while ( *p && isspace( (unsigned char)*p ) )
-        ++p;
+static char *skipSpaces( char *p ) {
 
+    while ( *p && isspace(static_cast<int>( *p ))) p++;
     return p;
 }
 
 //----------------------------------------------------------------------------------------
-// Read a quoted string
+// Read a quoted string. The data in the train are tokens enclosed by quotation
+// marks to support blanks in the token.
 //
 //----------------------------------------------------------------------------------------
-static bool readQuoted( char **src, char *dst, int dstSize )
-{
+static bool readQuoted( char **src, char *dst, int dstSize ) {
+
     char *p = skipSpaces( *src );
 
-    if ( *p != '"' )
-        return false;
+    if ( *p != '"' ) return ( false );
 
-    ++p;
+    p++;
 
     int n = 0;
 
-    while ( *p && *p != '"' ) {
+    while (( *p ) && ( *p != '"' )) {
 
         char c = *p++;
 
@@ -82,115 +75,105 @@ static bool readQuoted( char **src, char *dst, int dstSize )
 
             c = *p++;
 
-            if ( c != '"' && c != '\\' )
-                return false;
+            if (( c != '"' ) && ( c != '\\' )) return ( false );
         }
 
-        if ( n >= dstSize - 1 )
-            return false;
+        if ( n >= dstSize - 1 ) return ( false );
 
         dst[ n++ ] = c;
     }
 
-    if ( *p != '"' )
-        return false;
+    if ( *p != '"' ) return ( false );
 
     dst[ n ] = '\0';
-
     *src = p + 1;
 
-    return true;
+    return ( true );
 }
 
 ///----------------------------------------------------------------------------------------
-// Parse one configuration line
+// Parse one configuration line. A line starts withe the cabId followed by 
+// the string tokens. For comfort, blanks are skipped and a line starting with
+// a "#" is treated as comment.
 //
 //----------------------------------------------------------------------------------------
-static bool parseTrain( char *line, TrainInfo *info )
-{
+static bool parseTrainLine( char *line, TrainInfo *info ) {
+
     char *p = skipSpaces( line );
 
     // Empty line or comment
 
-    if ( *p == '\0' || *p == '#' )
-        return false;
+    if (( *p == '\0' ) || ( *p == '#' )) return ( false );
 
     // Read cabId
 
-    errno = 0;
-
-    char *end;
-
+    char          *end  = nullptr;
     unsigned long cabId = strtoul( p, &end, 10 );
 
-    if ( p == end || errno != 0 || cabId > 65535 )
-        return false;
+    if (( p == end ) || ( errno != 0 ) || ( cabId > 65535 ))
+        return ( false );
 
-    if ( *end && !isspace( (unsigned char)*end ) )
-        return false;
+    if ( *end && !isspace( static_cast<int>( *end )))
+        return ( false );
 
-    info->cabId = (uint16_t) cabId;
+    info -> cabId = static_cast<uint16_t>( cabId );
 
     p = end;
 
     // Read fields
 
-    if ( !readQuoted( &p, info->engine, sizeof( info->engine ) ) )
-        return false;
+    if ( !readQuoted( &p, info -> engine, sizeof( info->engine )))
+        return ( false );
 
-    if ( !readQuoted( &p, info->train, sizeof( info->train ) ) )
-        return false;
+    if ( !readQuoted( &p, info -> train, sizeof( info->train )))
+        return ( false );
 
-    if ( !readQuoted( &p, info->destination, sizeof( info->destination ) ) )
-        return false;
+    if ( !readQuoted( &p, info -> destination, sizeof( info->destination )))
+        return ( false );
 
-    if ( !readQuoted( &p, info->stops, sizeof( info->stops ) ) )
-        return false;
+    if ( !readQuoted( &p, info -> stops, sizeof( info->stops  )))
+        return ( false );
 
     // Nothing except whitespace may follow
 
     p = skipSpaces( p );
 
-    return *p == '\0';
+    return ( *p == '\0' );
 }
 
 //----------------------------------------------------------------------------------------
 // Compare two train records (for qsort)
 //
 //----------------------------------------------------------------------------------------
-static int compareTrain( const void *a, const void *b )
-{
-    const TrainInfo *ta = (const TrainInfo *) a;
-    const TrainInfo *tb = (const TrainInfo *) b;
+int compareTrain( const void *a, const void *b ) {
 
-    if ( ta->cabId < tb->cabId )
-        return -1;
+    const TrainInfo *ta = static_cast<const TrainInfo *>( a );
+    const TrainInfo *tb = static_cast<const TrainInfo *>( b );
 
-    if ( ta->cabId > tb->cabId )
-        return 1;
-
+    if ( ta->cabId < tb->cabId ) return ( -1 );
+    if ( ta->cabId > tb->cabId ) return ( 1 );
     return 0;
 }
+
+} // namespace
 
 //----------------------------------------------------------------------------------------
 // Load train configuration
 //
 //----------------------------------------------------------------------------------------
-bool loadTrainMap( const char *filename, TrainMap &tm,
-                   char *error, int errorSize )
-{
+bool loadTrainMap( const char *filename ) {
+
+    trainMap.hwm = 0;
+
     FILE *file = fopen( filename, "r" );
 
     if ( file == nullptr ) {
 
-        if ( error && errorSize > 0 )
-            snprintf( error, errorSize,
-                      "Cannot open file: %s", filename );
-
-        return false;
+        perror( "Train Map open" );
+        return ( false );
     }
 
-    TrainMap temp = {};
+    TrainMap temp = { };
 
     char line[ 256 ];
     int lineNumber = 0;
@@ -201,43 +184,33 @@ bool loadTrainMap( const char *filename, TrainMap &tm,
 
         // Check for incomplete line
 
-        if ( strchr( line, '\n' ) == nullptr && !feof( file ) ) {
+        if (( strchr( line, '\n' ) == nullptr ) && ( !feof( file ))) {
 
-            if ( error && errorSize > 0 )
-                snprintf( error, errorSize,
-                          "Line too long at line %d", lineNumber );
-
+            fprintf( stderr, "Line too long at line %d\n", lineNumber );
             fclose( file );
-            return false;
+            return ( false );
         }
 
         char *p = skipSpaces( line );
 
         // Ignore empty lines and comments
 
-        if ( *p == '\0' || *p == '#' )
-            continue;
+        if (( *p == '\0' ) || ( *p == '#' )) continue;
 
         // Check capacity
 
-        if ( temp.hwm >= MAX_TRAINS ) {
+        if ( temp.hwm >= MCP_MAX_TRAINS ) {
 
-            if ( error && errorSize > 0 )
-                snprintf( error, errorSize,
-                          "Too many trains at line %d", lineNumber );
-
+            fprintf( stderr, "Too many trains in TrainMap file\n" );
             fclose( file );
-            return false;
+            return ( false );
         }
 
-        TrainInfo info = {};
+        TrainInfo info = { };
 
-        if ( !parseTrain( line, &info ) ) {
+        if ( ! parseTrainLine( line, &info )) {
 
-            if ( error && errorSize > 0 )
-                snprintf( error, errorSize,
-                          "Invalid record at line %d", lineNumber );
-
+            fprintf( stderr, "Invalid record at line %d\n", lineNumber );
             fclose( file );
             return false;
         }
@@ -245,69 +218,71 @@ bool loadTrainMap( const char *filename, TrainMap &tm,
         temp.map[ temp.hwm++ ] = info;
     }
 
-    if ( ferror( file ) ) {
+    if ( ferror( file )) {
 
-        if ( error && errorSize > 0 )
-            snprintf( error, errorSize, "File read error" );
-
+        perror( "TrainMap file read error" );
         fclose( file );
-        return false;
+        return ( false );
     }
+
+    // All done, close the file
 
     fclose( file );
 
     // Sort by cabId
 
-    qsort( temp.map, temp.hwm, sizeof( TrainInfo ),
-           compareTrain );
+    qsort( temp.map, temp.hwm, sizeof( TrainInfo ), compareTrain );
 
     // Check duplicate cab IDs
 
-    for ( int i = 1; i < temp.hwm; ++i ) {
+    for ( unsigned i = 1; i < temp.hwm; ++i ) {
 
         if ( temp.map[ i - 1 ].cabId == temp.map[ i ].cabId ) {
 
-            if ( error && errorSize > 0 )
-                snprintf( error, errorSize,
-                          "Duplicate cabId: %u",
-                          (unsigned) temp.map[ i ].cabId );
+            fprintf( stderr, "Duplicate cabId: %d",
+                          temp.map[ i ].cabId );
 
-            return false;
+            return ( false );
         }
     }
 
     // Commit map
 
-    tm = temp;
-
-    if ( error && errorSize > 0 )
-        error[ 0 ] = '\0';
-
-    return true;
+    trainMap = temp;
+    return ( true );
 }
 
 //----------------------------------------------------------------------------------------
-// Find train by cabId.
+// Find train by cabId. We do a binary search on the sorted table.
 //
 //----------------------------------------------------------------------------------------
-TrainInfo *findTrain( TrainMap &tm, uint16_t cabId )
-{
+TrainInfo *lookupTrain( uint16_t cabId ) {
+
     int low  = 0;
-    int high = tm.hwm - 1;
+    int high = static_cast<int>( trainMap.hwm - 1 );
 
     while ( low <= high ) {
 
         int mid = ( low + high ) / 2;
 
-        if ( tm.map[ mid ].cabId == cabId )
-            return &tm.map[ mid ];
+        if ( trainMap.map[ mid ].cabId == cabId )
+            return &trainMap.map[ mid ];
 
-        if ( tm.map[ mid ].cabId < cabId )
+        if ( trainMap.map[ mid ].cabId < cabId )
             low = mid + 1;
         else
             high = mid - 1;
     }
 
     return nullptr;
+}
+
+//----------------------------------------------------------------------------------------
+// Getter to the train map.
+//
+//----------------------------------------------------------------------------------------
+TrainMap *getTrainMap( )  {
+
+    return ( &trainMap );
 }
 

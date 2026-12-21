@@ -36,13 +36,14 @@ namespace {
 //----------------------------------------------------------------------------------------
 constexpr int MAX_FILE_PATH_SIZE = 256;
 
-char inFileName[ MAX_FILE_PATH_SIZE ]   = { 0 };
-char cfgFileName[ MAX_FILE_PATH_SIZE ]  = { 0 };
-char logFileName[ MAX_FILE_PATH_SIZE ]  = { 0 };
+char    inFileName[ MAX_FILE_PATH_SIZE ]        = { 0 };
+char    trainMapFileName[ MAX_FILE_PATH_SIZE ]  = { 0 };
+char    logFileName[ MAX_FILE_PATH_SIZE ]       = { 0 };
 
-bool debugModeEnabled                   = false;
-bool logModeEnabled                     = false;
-bool verboseFlag                        = false;
+bool    debugModeEnabled                        = false;
+bool    logModeEnabled                          = false;
+bool    verboseFlag                             = false;
+Locale  displayLanguage                         = LANG_GERMAN;
 
 //----------------------------------------------------------------------------------------
 // Command line option definitions.
@@ -54,8 +55,9 @@ enum {
     CL_ARG_VAL_VERSION,
     CL_ARG_VAL_VERBOSE,
     CL_ARG_VAL_DEBUG,
+    CL_ARG_VAL_LANG_OPT,
     CL_ARG_VAL_IN_FILE,
-    CL_ARG_VAL_CFG_FILE,
+    CL_ARG_VAL_TRAIN_MAP_FILE,
     CL_ARG_VAL_LOG_FILE
 };
 
@@ -82,7 +84,8 @@ const CmdLineOptions optionTable[ ] = {
     { "version",    CL_OPT_NO_ARGUMENT,       CL_ARG_VAL_VERSION },
     { "verbose",    CL_OPT_NO_ARGUMENT,       CL_ARG_VAL_VERBOSE },
     { "debug",      CL_OPT_NO_ARGUMENT,       CL_ARG_VAL_DEBUG },
-    { "configfile", CL_OPT_REQUIRED_ARGUMENT, CL_ARG_VAL_CFG_FILE },
+    { "lang",       CL_OPT_NO_ARGUMENT,       CL_ARG_VAL_LANG_OPT },
+    { "trainmap",   CL_OPT_REQUIRED_ARGUMENT, CL_ARG_VAL_TRAIN_MAP_FILE },
     { "logfile",    CL_OPT_REQUIRED_ARGUMENT, CL_ARG_VAL_LOG_FILE },
     { nullptr,      CL_OPT_NO_ARGUMENT,       0 }
 };
@@ -128,7 +131,8 @@ void printHelp( ) {
     printf( "  --version              Display program version\n" );
     printf( "  --verbose              Enable verbose output\n" );
     printf( "  --debug                Enable debug mode\n" );
-    printf( "  --configfile           Specify config file\n" );
+    printf( "  --lang=<opt>           Language option ( EN / GER )" );
+    printf( "  --trainmap             Specify trainmap file\n" );
     printf( "  --logfile=<file>       Specify log file\n" );
 }
 
@@ -162,12 +166,12 @@ CmdLineResult processCmdLineOptions( int argc, char *argv[ ] ) {
 
     bool optionsEnabled = true;
 
-    verboseFlag         = false;
-    debugModeEnabled    = false;
-    logModeEnabled      = false;
-    inFileName[ 0 ]     = '\0';
-    cfgFileName[ 0 ]    = '\0';
-    logFileName[ 0 ]    = '\0';
+    verboseFlag             = false;
+    debugModeEnabled        = false;
+    logModeEnabled          = false;
+    inFileName[ 0 ]         = '\0';
+    trainMapFileName[ 0 ]   = '\0';
+    logFileName[ 0 ]        = '\0';
 
     for ( int i = 1; i < argc; i++ ) {
 
@@ -256,6 +260,12 @@ CmdLineResult processCmdLineOptions( int argc, char *argv[ ] ) {
 
                 } break;
 
+                case CL_ARG_VAL_LANG_OPT: {
+
+                    // ??? how to best do this ?
+
+                } break;
+
                 case CL_ARG_VAL_LOG_FILE: {
 
                     logModeEnabled = true;
@@ -264,9 +274,9 @@ CmdLineResult processCmdLineOptions( int argc, char *argv[ ] ) {
 
                 } break;
 
-                case CL_ARG_VAL_CFG_FILE: {
+                case CL_ARG_VAL_TRAIN_MAP_FILE: {
 
-                    if ( !copyFileName( cfgFileName, optArg )) 
+                    if ( !copyFileName( trainMapFileName, optArg )) 
                         return ( CMD_LINE_ERROR );
 
                 } break;
@@ -309,9 +319,9 @@ const char *getInFile( ) {
     return ( inFileName );
 }
 
-const char *getConfigFile( ) {
+const char *getTrainMapFile( ) {
 
-    return ( logFileName );
+    return ( trainMapFileName );
 }
 
 const char *getLogFile( ) {
@@ -332,4 +342,9 @@ bool getDebugModeFlag( ) {
 bool getLogModeFlag( ) {
 
     return ( logModeEnabled );
+}
+
+Locale getLanguageOpt( ) {
+
+    return( displayLanguage );
 }

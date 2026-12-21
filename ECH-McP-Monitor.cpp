@@ -35,7 +35,7 @@
 #include "ECH-McP-Monitor.h"
 
 //----------------------------------------------------------------------------------------
-// Setup the application. We open the serial file and the HTTP server socket.
+// Setup the application. We execute the setup routines of each subsystem.
 //
 //----------------------------------------------------------------------------------------
 int setupProcessing( ) {
@@ -43,10 +43,18 @@ int setupProcessing( ) {
     bool pStat = openInFile( getInFile( ));
     if ( ! pStat ) return( 1 );
 
-    parserInit( mcpPacketHandler );
-    if ( ! httpServerOpen( )) return ( 1 );
+    pStat = loadTrainMap( getTrainMapFile( ));
+    if ( ! pStat ) return( 2 );
 
-   initDeparturMap( );
+    pStat = parserInit( mcpPacketHandler );
+    if ( ! pStat ) return( 3 );
+
+    pStat = httpServerOpen( );
+    if ( ! pStat ) return( 4 );
+
+    pStat = initDepartureMap( );
+    if ( ! pStat ) return( 5 );
+
     return( 0 );
 }
 

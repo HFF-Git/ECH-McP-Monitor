@@ -1,0 +1,7 @@
+# McP Monitor - Train configuration
+
+#FR     Engine     Tain         Destination         Stops          
+1001    "BR 101"   "ICE 75"     "München Hbf"       "Stuttgart Ulm" 
+1002    "BR 146"   "RE 45"      "Karlsruhe Hbf"     "Bruchsal"      
+1003    "BR 218"   "MEX 17"     "Heidelberg"        "Bretten"       
+1004    "ICE 3"    "ICE 597"    "Frankfurt Hbf"     "Mannheim"     

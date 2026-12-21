@@ -212,7 +212,7 @@ static const char *pageHeader =
         "<div>ZUG</div>"
         "<div>ZIEL / ZWISCHENHALTE</div>"
         "<div>ABFAHRT</div>"
-        "<div>GL.</div>"
+        "<div>GLEIS</div>"
     "</div>";
 
 //----------------------------------------------------------------------------------------
@@ -295,47 +295,91 @@ int buildPageFooter( char *footer, size_t footerSize ) {
 }
 
 //----------------------------------------------------------------------------------------
+// "displayTrain" emits a line in the departure map. The data is constructed
+// from the static train info and the dynamic departure info. A departure
+// time of zero is shown as "--:--" with a platform of "--".
+//
+//----------------------------------------------------------------------------------------
+int displayTrain( char *body, 
+                  size_t bodySize, 
+                  TrainInfo *tInfo,
+                  DepartureInfo *dInfo ) {
+
+    int n = snprintf( body,
+                      bodySize,
+                      departureRow,
+                      tInfo -> train, 
+                      tInfo -> destination,
+                      tInfo -> stops,
+                      "--:--",
+                      "--"
+    );
+
+    return( n );
+} 
+
+//----------------------------------------------------------------------------------------
+// Emit am empty line in the departure display, i.e. a line with all fields
+// shown as blanks.
+//
+//----------------------------------------------------------------------------------------
+int clearLine( char *body, size_t bodySize ) {
+
+    int n = snprintf( body,
+                      bodySize,
+                      departureRow,
+                      "",
+                      "",
+                      "",
+                      "",
+                      "--" 
+                );
+
+    return( n );
+}
+
+//----------------------------------------------------------------------------------------
 // The HTTP body contains the actual web page content. We construct with a 
 // series of snprintf calls the text string.
 //
 //----------------------------------------------------------------------------------------
 int buildHttpBody( char *body, size_t bodySize ) {
 
-    int pos = 0;
-
-    #if 0
-
-    pos = snprintf( body, bodySize, "Hello from ECH-McP-Monitor!\n" );
-
-    #else 
-
-    DepartureMap *dMap = getDepartureMap( );
-
+    DepartureMap *dMap  = getDepartureMap( );
+    int          pos    = 0;
+    int          n      = 0;
+  
     pos += buildPageHeader( body + pos, bodySize - static_cast<size_t>( pos ));
 
-    for (int i = 0; i < dMap -> hwm; i++) {
+    for ( unsigned i = 0; i < MCP_DEPART_DISPLAY_LINES; ++i ) {
 
-        int n = snprintf( body + pos,
-                          bodySize - static_cast<size_t>( pos ),
-                          departureRow,
-                          dMap -> map[ i ].train,
-                          dMap -> map[ i ].destination,
-                          dMap -> map[ i ].stops,
-                          dMap -> map[ i ].departure,
-                          dMap -> map[ i ].platform
-        );
+        if ( i < dMap -> hwm ) {
 
-        if (( n < 0 ) || 
-            ( static_cast<size_t>( n ) >= bodySize - static_cast<size_t>( pos ))) 
-            return -1;
+            TrainInfo *tInfo = lookupTrain( dMap -> map[ i ].cabId );
+            if ( tInfo != nullptr ) {
 
+                n = displayTrain( body + pos,
+                                  bodySize - static_cast<size_t>( pos ),
+                                  tInfo,
+                                  &dMap -> map[ i ] );
+            }
+            else {
+
+                n = clearLine( body + pos,
+                               bodySize - static_cast<size_t>( pos ) );
+            }
+        }
+        else { 
+            
+            n = clearLine( body + pos,
+                           bodySize - static_cast<size_t>( pos ) );
+        }
+
+        if (( n < 0 ) || ( static_cast<size_t>( n ) >= bodySize )) return ( 0 );
         pos += n;
     }
 
     pos += buildPageFooter( body + pos,bodySize - static_cast<size_t>( pos )); 
-
-    #endif
-
     return( pos );
 }
 

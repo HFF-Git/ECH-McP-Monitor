@@ -125,7 +125,7 @@ ParserState         pState;
 unsigned            pHead;
 unsigned            pCount;
 unsigned            packetLen;
-PacketCallback      pCallback;
+McPPacketCallback      pCallback;
 
 //----------------------------------------------------------------------------------------
 // "put" a byte into the receive buffer.
@@ -329,13 +329,15 @@ void parserStateMachine( ) {
 // The callback function is called when a complete valid packet is received. 
 //
 //----------------------------------------------------------------------------------------
-void parserInit( PacketCallback callback ) {
+bool parserInit( McPPacketCallback callback ) {
 
     pState      = STATE_SCAN;
     pHead       = 0;
     pCount      = 0;
     packetLen   = 0;
     pCallback   = callback;
+
+    return( true );
 }
 
 //----------------------------------------------------------------------------------------

@@ -6,7 +6,7 @@
       "type": "cppdbg",
       "request": "launch",
       "program": "${workspaceFolder}/bin/ECH-McP-Monitor",  // Path to the compiled executable
-      "args": ["TestFile", "--debug", "--verbose"],
+      "args": ["TestFile", "--debug", "--verbose", "--trainmap", "TrainMapFile" ],
       "stopAtEntry": false,
       "cwd": "${workspaceFolder}",
       "environment": [],

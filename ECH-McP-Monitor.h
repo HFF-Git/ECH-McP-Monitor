@@ -1,13 +1,13 @@
 //----------------------------------------------------------------------------------------
 //
-//  ECH-McP-Monitor - a ...
+//  ECH-McP-Monitor - Include file.
 //
 //----------------------------------------------------------------------------------------
-// ...
+// All global declarations are kept in this file.
 //
 //----------------------------------------------------------------------------------------
 //
-// ECH-McP-Monitor - a ...
+// ECH-McP-Monitor - Include file.
 // Copyright (C) 2026 - 2027 Helmut Fieres
 //
 // This program is free software: you can redistribute it and/or modify it under
@@ -79,6 +79,16 @@
 #include "Version.h"
 
 //----------------------------------------------------------------------------------------
+// Fundamental constants.
+//
+//----------------------------------------------------------------------------------------
+constexpr unsigned  MCP_MAX_TRAINS              = 256;
+constexpr unsigned  MCP_MAX_DEPARTURES          = 32;
+constexpr unsigned  MCP_DEPART_DISPLAY_LINES    = 8;
+constexpr unsigned  MCP_NAME_SIZE               = 16;
+constexpr unsigned  MCP_STOPS_NAME_SIZE         = 48;
+
+//----------------------------------------------------------------------------------------
 // Command line processing.  We allow for a few options how to run the program.
 // TBD.
 //
@@ -104,7 +114,17 @@ enum InputResult {
 };
 
 //----------------------------------------------------------------------------------------
-// The callback definition for the packet parser. The callback function is 
+// Language specifier. We support english and german as data display languages.
+//
+//----------------------------------------------------------------------------------------
+enum Locale {
+
+    LANG_ENGLISH = 1,
+    LANG_GERMAN  = 2
+};
+
+//----------------------------------------------------------------------------------------
+// The callback definition for the McP packet parser. The callback function is 
 // called when a complete valid packet is received.
 //
 //----------------------------------------------------------------------------------------
@@ -112,83 +132,55 @@ enum InputResult {
 extern "C" {
 #endif
 
-typedef void (*PacketCallback)( const uint8_t *data, unsigned length );
+typedef void (*McPPacketCallback)( const uint8_t *data, unsigned length );
 
 #ifdef __cplusplus
 }
 #endif
 
-
+//----------------------------------------------------------------------------------------
+// "TrainMap" contains the defined trains. A train has an engine name, a train
+// name, the destination station, stops and the cabId. The data is stored in 
+// a trainmap file, which is read in during startup.
+//
+//----------------------------------------------------------------------------------------
 struct TrainInfo {
 
     uint16_t    cabId;
 
-    char        engine[ 16 ];
-    char        train[ 16 ];
-    char        destination[ 32 ];
-    char        stops[ 32 ];
-   // char        departure[ 16 ];
-   // char        platform[ 16 ];
+    char        engine[ MCP_NAME_SIZE ];
+    char        train[ MCP_NAME_SIZE ];
+    char        destination[ MCP_NAME_SIZE ];
+    char        stops[ MCP_STOPS_NAME_SIZE ];
 };
 
 struct TrainMap {
 
-    int         hwm;
-    TrainInfo   map[ 16 ];
+    unsigned    hwm;
+    TrainInfo   map[ MCP_MAX_TRAINS ];
 };
 
-
-
-
 //----------------------------------------------------------------------------------------
-//
-// ??? rework to new scheme...  
+// "DepartureMap" contains data entries for each train departing the station.
+// It contains a cabId, the departure time and the platform it will arrive on.
+// 
 //----------------------------------------------------------------------------------------
-#if 0
 struct DepartureInfo {
 
     uint16_t    cabId;
-
-    int         hours;
-    int         minutes;
-    int         seconds;
-
+    uint32_t    time;
     uint16_t    platform;
 };
 
 struct DepartureMap {
 
-    int             hwm;
-    DepartureInfo   map[ 16 ];
-};
-#endif
+    unsigned        hours;
+    unsigned        minutes;
+    unsigned        seconds;
+    unsigned        timeScale;
 
-struct DepartureInfo {
-
-    uint16_t cabId;
-
-    char engine[ 16 ];
-    char train[ 16 ];
-    char destination[ 32 ];
-    char stops[ 32 ];
-    char departure[ 16 ];
-    char platform[ 16 ];
-};
-
-//----------------------------------------------------------------------------------------
-// The departure map is the structure from which we build the data display.
-// It contains the the actual model time and an array of departure lines.
-//   
-//----------------------------------------------------------------------------------------
-struct DepartureMap {
-
-    int             hours;
-    int             minutes;
-    int             seconds;
-    int             timeScale;
-
-    int             hwm;
-    DepartureInfo   map[ 16 ];
+    unsigned        hwm;
+    DepartureInfo   map[ MCP_MAX_DEPARTURES ];
 };
 
 //----------------------------------------------------------------------------------------
@@ -199,10 +191,11 @@ CmdLineResult   processCmdLineOptions( int argc, char *argv[ ] );
 
 const char      *getInFile( );
 const char      *getLogFile( );
-const char      *getConfigFile( );
+const char      *getTrainMapFile( );  
 bool            getVerboseFlag( );
 bool            getDebugModeFlag( );
 bool            getLogModeFlag( );
+Locale          getLanguageOpt( );
 
 //----------------------------------------------------------------------------------------
 // Function prototypes. Input file processing.
@@ -216,7 +209,7 @@ void            closeInFile( void );
 // Function prototypes. Data Stream processing.
 //
 //----------------------------------------------------------------------------------------
-void            parserInit( PacketCallback callback );
+bool            parserInit( McPPacketCallback callback );
 void            parserProcessBytes( );
 
 //----------------------------------------------------------------------------------------
@@ -231,17 +224,18 @@ void            httpServerProcess( void );
 //
 //
 //----------------------------------------------------------------------------------------
-DepartureMap *getDepartureMap( );
+bool            initDepartureMap( );
+DepartureMap    *getDepartureMap( );
+bool            trainArrival( uint16_t cabId, uint32_t time );
+bool            trainDeparture( uint16_t cabId );
 
-void          mcpPacketHandler( const uint8_t *data, 
-                                unsigned length );
+void            mcpPacketHandler( const uint8_t *data, 
+                                  unsigned length );
 
 //----------------------------------------------------------------------------------------
 // Function prototypes. Data display functions.
 //
 //----------------------------------------------------------------------------------------
-void            initDeparturMap( );
-
 bool            httpRequestHandler( const char *request,
                                     char *response,
                                     size_t responseSize,
@@ -252,14 +246,6 @@ bool            httpRequestHandler( const char *request,
 // Function prototypes. Train Map.
 //
 //----------------------------------------------------------------------------------------
-void initTrainMap( TrainMap &tm );
-
-bool loadTrainMap( const char *filename,
-                   TrainMap &tm,
-                   std::string *error = nullptr );
-
-TrainInfo *findTrain( TrainMap &tm, uint16_t cabId );
-
-const TrainInfo *findTrain( const TrainMap &tm, uint16_t cabId );
-
-
+bool            loadTrainMap( const char *filename );
+TrainMap        *getTrainMap( );
+TrainInfo       *lookupTrain( uint16_t cabId );
