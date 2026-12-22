@@ -41,19 +41,19 @@
 int setupProcessing( ) {
 
     bool pStat = openInFile( getInFile( ));
-    if ( ! pStat ) return( 1 );
-
-    pStat = loadTrainMap( getTrainMapFile( ));
     if ( ! pStat ) return( 2 );
 
-    pStat = parserInit( mcpPacketHandler );
+    pStat = loadTrainMap( getTrainMapFile( ));
     if ( ! pStat ) return( 3 );
 
-    pStat = httpServerOpen( );
+    pStat = parserInit( mcpPacketHandler );
     if ( ! pStat ) return( 4 );
 
-    pStat = initDepartureMap( );
+    pStat = httpServerOpen( );
     if ( ! pStat ) return( 5 );
+
+    pStat = initDepartureMap( );
+    if ( ! pStat ) return( 6 );
 
     return( 0 );
 }

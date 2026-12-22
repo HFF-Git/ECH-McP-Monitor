@@ -194,6 +194,7 @@ const char      *getLogFile( );
 const char      *getTrainMapFile( );  
 bool            getVerboseFlag( );
 bool            getDebugModeFlag( );
+bool            getTestModeFlag( );
 bool            getLogModeFlag( );
 Locale          getLanguageOpt( );
 

@@ -24,19 +24,6 @@
 //----------------------------------------------------------------------------------------
 #include "ECH-McP-Monitor.h"
 
-
-// ??? we need to work in the language locale. It affects not only date and 
-// time strings, bit also the string the web page templates.
-//
-// #include <locale.h>
-//
-// English
-// setlocale(LC_TIME, "en_US.UTF-8");
-//
-// German
-// setlocale(LC_TIME, "de_DE.UTF-8");
-
-
 //----------------------------------------------------------------------------------------
 // Local data for command line option parsing.
 //
@@ -51,12 +38,12 @@ constexpr int WEP_PAGE_BUF_SIZE = 16000;
 
 //----------------------------------------------------------------------------------------
 // Our DepartureBoard display is constructed from three text strings. The first
-// is the pageHeader. This header also contains all the style sheet information
+// is the common pageHeader. This header contains all the style sheet information
 // so that we get a nice data layout. 
 //   
 // The header template has two strings to put in, which are the date and time.
 //----------------------------------------------------------------------------------------
-static const char *pageHeader =
+static const char *pageHeaderCommon =
 
     "<!DOCTYPE html>"
     "<html lang=\"de\">"
@@ -187,36 +174,67 @@ static const char *pageHeader =
     "}"
 
     "</style>"
-    "</head>"
+    "</head>";
+
+//----------------------------------------------------------------------------------------
+// The language specific part of the pageHeader. The header template has two 
+// strings to put in, which are the date and time.
+//----------------------------------------------------------------------------------------
+static const char *pageHeaderDE =
 
     "<body>"
-    "<div class=\"board\">"
+        "<div class=\"board\">"
 
-    "<div class=\"header\">"
-        "<div>"
-            "<div class=\"title\">Abfahrt</div>"
-            "<div class=\"subtitle\">"
-                "Departure board &middot; Gleis&uuml;bersicht"
+        "<div class=\"header\">"
+            "<div>"
+                "<div class=\"title\">Abfahrt</div>"
+                "<div class=\"subtitle\">"
+                    "Departure board &middot; Gleis&uuml;bersicht"
+                "</div>"
+            "</div>"
+
+            "<div>"
+                "<div class=\"clock\">%s</div>"
+                "<div class=\"date\">"
+                    "%s"
+                "</div>"
             "</div>"
         "</div>"
 
-        "<div>"
-            "<div class=\"clock\">%s</div>"
-            "<div class=\"date\">"
-                "%s"
+        "<div class=\"columns\">"
+            "<div>ZUG</div>"
+            "<div>ZIEL / ZWISCHENHALTE</div>"
+            "<div>ABFAHRT</div>"
+            "<div>GLEIS</div>"
+        "</div>";
+
+static const char *pageHeaderEN =
+
+    "<body>"
+        "<div class=\"board\">"
+
+        "<div class=\"header\">"
+            "<div>"
+                "<div class=\"title\">Departure</div>"
+                "<div class=\"subtitle\">"
+                    "Departure board &middot; Platform Overview"
+                "</div>"
+            "</div>"
+
+            "<div>"
+                "<div class=\"clock\">%s</div>"
+                "<div class=\"date\">"
+                    "%s"
+                "</div>"
             "</div>"
         "</div>"
-    "</div>"
 
-    "<div class=\"columns\">"
-        "<div>ZUG</div>"
-        "<div>ZIEL / ZWISCHENHALTE</div>"
-        "<div>ABFAHRT</div>"
-        "<div>GLEIS</div>"
-    "</div>";
-
-// ??? 
-
+        "<div class=\"columns\">"
+            "<div>TRAIN</div>"
+            "<div>DESTINATION / STOPS</div>"
+            "<div>TIME</div>"
+            "<div>PLATFORM</div>"
+        "</div>";
 
 //----------------------------------------------------------------------------------------
 // The departureRow defines how a departure row should looks like. It used
@@ -257,6 +275,7 @@ char webPage[ WEP_PAGE_BUF_SIZE ];
 // date string from the actual time. The model time is coming from an McP
 // packet.
 //
+// ??? language setting ?
 //----------------------------------------------------------------------------------------
 int buildPageHeader( char *head, size_t headSize ) {
 
@@ -274,15 +293,32 @@ int buildPageHeader( char *head, size_t headSize ) {
    
     pos += snprintf( head + pos, 
                      headSize - static_cast<size_t>( pos ), 
-                     pageHeader, 
+                     pageHeaderCommon, 
                      timeStr, 
                      dateStr );
+
+    if ( getLanguageOpt( ) == LANG_GERMAN ) {
+
+        pos += snprintf( head + pos, 
+                     headSize - static_cast<size_t>( pos ), 
+                     pageHeaderDE, 
+                     timeStr, 
+                     dateStr );
+    }
+    else if ( getLanguageOpt( ) == LANG_ENGLISH ) {
+
+        pos += snprintf( head + pos, 
+                     headSize - static_cast<size_t>( pos ), 
+                     pageHeaderEN, 
+                     timeStr, 
+                     dateStr );
+    }
 
     return( pos );
 }
 
 //----------------------------------------------------------------------------------------
-// Build the page footer.
+// Build the page footer. This is the end of the html text string.
 //
 //----------------------------------------------------------------------------------------
 int buildPageFooter( char *footer, size_t footerSize ) {
@@ -316,7 +352,7 @@ int displayTrain( char *body,
                       tInfo -> stops,
                       "--:--",
                       "--"
-    );
+                    );
 
     return( n );
 } 

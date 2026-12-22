@@ -36,13 +36,14 @@ namespace {
 //----------------------------------------------------------------------------------------
 constexpr int MAX_FILE_PATH_SIZE = 256;
 
-char    inFileName[ MAX_FILE_PATH_SIZE ]        = { 0 };
+char    mcpInFileName[ MAX_FILE_PATH_SIZE ]     = { 0 };
 char    trainMapFileName[ MAX_FILE_PATH_SIZE ]  = { 0 };
 char    logFileName[ MAX_FILE_PATH_SIZE ]       = { 0 };
 
 bool    debugModeEnabled                        = false;
 bool    logModeEnabled                          = false;
 bool    verboseFlag                             = false;
+bool    testModeEnabled                         = false;
 Locale  displayLanguage                         = LANG_GERMAN;
 
 //----------------------------------------------------------------------------------------
@@ -55,8 +56,9 @@ enum {
     CL_ARG_VAL_VERSION,
     CL_ARG_VAL_VERBOSE,
     CL_ARG_VAL_DEBUG,
+    CL_ARG_VAL_TEST_MODE,
     CL_ARG_VAL_LANG_OPT,
-    CL_ARG_VAL_IN_FILE,
+    CL_ARG_VAL_MCP_IN_FILE,
     CL_ARG_VAL_TRAIN_MAP_FILE,
     CL_ARG_VAL_LOG_FILE
 };
@@ -84,7 +86,8 @@ const CmdLineOptions optionTable[ ] = {
     { "version",    CL_OPT_NO_ARGUMENT,       CL_ARG_VAL_VERSION },
     { "verbose",    CL_OPT_NO_ARGUMENT,       CL_ARG_VAL_VERBOSE },
     { "debug",      CL_OPT_NO_ARGUMENT,       CL_ARG_VAL_DEBUG },
-    { "lang",       CL_OPT_NO_ARGUMENT,       CL_ARG_VAL_LANG_OPT },
+    { "testmode",   CL_OPT_NO_ARGUMENT,       CL_ARG_VAL_TEST_MODE },
+    { "lang",       CL_OPT_REQUIRED_ARGUMENT, CL_ARG_VAL_LANG_OPT },
     { "trainmap",   CL_OPT_REQUIRED_ARGUMENT, CL_ARG_VAL_TRAIN_MAP_FILE },
     { "logfile",    CL_OPT_REQUIRED_ARGUMENT, CL_ARG_VAL_LOG_FILE },
     { nullptr,      CL_OPT_NO_ARGUMENT,       0 }
@@ -131,7 +134,8 @@ void printHelp( ) {
     printf( "  --version              Display program version\n" );
     printf( "  --verbose              Enable verbose output\n" );
     printf( "  --debug                Enable debug mode\n" );
-    printf( "  --lang=<opt>           Language option ( EN / GER )" );
+    printf( "  --testMode             Run in test mode\n");
+    printf( "  --lang=<opt>           Language option ( en / de )" );
     printf( "  --trainmap             Specify trainmap file\n" );
     printf( "  --logfile=<file>       Specify log file\n" );
 }
@@ -169,7 +173,8 @@ CmdLineResult processCmdLineOptions( int argc, char *argv[ ] ) {
     verboseFlag             = false;
     debugModeEnabled        = false;
     logModeEnabled          = false;
-    inFileName[ 0 ]         = '\0';
+    testModeEnabled         = false;
+    mcpInFileName[ 0 ]      = '\0';
     trainMapFileName[ 0 ]   = '\0';
     logFileName[ 0 ]        = '\0';
 
@@ -260,30 +265,44 @@ CmdLineResult processCmdLineOptions( int argc, char *argv[ ] ) {
 
                 } break;
 
+                case CL_ARG_VAL_TEST_MODE: {
+
+                    testModeEnabled = true;
+
+                } break;
+
                 case CL_ARG_VAL_LANG_OPT: {
 
-                    // ??? how to best do this ?
+                    if ( strncmp( optArg, "en", 4 ) == 0 ) {
+
+                        displayLanguage = LANG_ENGLISH;
+                    }
+                    else if ( strncmp( optArg, "de", 4 ) == 0 ) {
+
+                        displayLanguage = LANG_GERMAN;
+                    }
+                    else displayLanguage = LANG_GERMAN;
 
                 } break;
 
                 case CL_ARG_VAL_LOG_FILE: {
 
                     logModeEnabled = true;
-                    if ( !copyFileName( logFileName, optArg )) 
+                    if ( ! copyFileName( logFileName, optArg )) 
                         return ( CMD_LINE_ERROR );
 
                 } break;
 
                 case CL_ARG_VAL_TRAIN_MAP_FILE: {
 
-                    if ( !copyFileName( trainMapFileName, optArg )) 
+                    if ( ! copyFileName( trainMapFileName, optArg )) 
                         return ( CMD_LINE_ERROR );
 
                 } break;
 
-                case CL_ARG_VAL_IN_FILE: {
+                case CL_ARG_VAL_MCP_IN_FILE: {
 
-                    if ( !copyFileName( inFileName, optArg )) 
+                    if ( ! copyFileName( mcpInFileName, optArg )) 
                         return ( CMD_LINE_ERROR );
 
                 } break;
@@ -292,20 +311,30 @@ CmdLineResult processCmdLineOptions( int argc, char *argv[ ] ) {
             continue;
         }
 
-        if ( inFileName[ 0 ] != '\0' ) {
+        if ( mcpInFileName[ 0 ] != '\0' ) {
 
             fprintf(stderr, "Only one input file is allowed\n" );
             return CMD_LINE_ERROR;
         }
 
-        if ( ! copyFileName( inFileName, arg )) return ( CMD_LINE_ERROR );
+        if ( ! copyFileName( mcpInFileName, arg )) return ( CMD_LINE_ERROR );
     }
 
-    if ( inFileName[0] == '\0') {
+    if ( mcpInFileName[0] == '\0') {
 
         fprintf(stderr, "Missing input file\n" );
         return CMD_LINE_ERROR;
     }
+
+    if ( displayLanguage == LANG_ENGLISH ) {
+
+        setlocale(LC_TIME, "en_US.UTF-8");
+    }
+    else if ( displayLanguage == LANG_GERMAN ) {
+
+        setlocale(LC_TIME, "de_DE.UTF-8");
+    }
+    else setlocale(LC_TIME, "de_DE.UTF-8");
 
     return ( CMD_LINE_OK );
 }
@@ -316,7 +345,7 @@ CmdLineResult processCmdLineOptions( int argc, char *argv[ ] ) {
 //----------------------------------------------------------------------------------------
 const char *getInFile( ) {
 
-    return ( inFileName );
+    return ( mcpInFileName );
 }
 
 const char *getTrainMapFile( ) {
@@ -337,6 +366,11 @@ bool getVerboseFlag( ) {
 bool getDebugModeFlag( ) {
 
     return ( debugModeEnabled );
+}
+
+bool getTestModeFlag( ) {
+
+    return ( testModeEnabled );
 }
 
 bool getLogModeFlag( ) {
