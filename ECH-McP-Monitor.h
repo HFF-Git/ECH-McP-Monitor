@@ -174,10 +174,10 @@ struct DepartureInfo {
 
 struct DepartureMap {
 
-    unsigned        hours;
-    unsigned        minutes;
-    unsigned        seconds;
-    unsigned        timeScale;
+    unsigned        modelHours;
+    unsigned        modelMinutes;
+    unsigned        modelSeconds;
+    unsigned        modelTimeScale;
 
     unsigned        hwm;
     DepartureInfo   map[ MCP_MAX_DEPARTURES ];

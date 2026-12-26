@@ -4,12 +4,13 @@
 #----------------------------------------------------------------------------------------
 #!/usr/bin/env python3
 
+#----------------------------------------------------------------------------------------
 import re
 import subprocess
 import sys
 from pathlib import Path
 
-
+#----------------------------------------------------------------------------------------
 def get_changed_directories():
 
     result = subprocess.run(
@@ -35,7 +36,7 @@ def get_changed_directories():
 
     return sorted(directories)
 
-
+#----------------------------------------------------------------------------------------
 def increment_build_id(file_path):
 
     pattern = r'(\bconstexpr\s+int\s+BUILD_ID\s*=\s*)(\d+)(\s*;)'
@@ -65,7 +66,7 @@ def increment_build_id(file_path):
 
     return True
 
-
+#----------------------------------------------------------------------------------------
 def main():
 
     directories = get_changed_directories()
@@ -99,7 +100,7 @@ def main():
 
     return 0
 
-
+#----------------------------------------------------------------------------------------
 if __name__ == "__main__":
 
     try:

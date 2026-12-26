@@ -85,12 +85,12 @@ void handleMcpPacket22( const uint8_t *data, unsigned length ) {
 //----------------------------------------------------------------------------------------
 void handleMcpPacket25( const uint8_t *data, unsigned length ) {
 
-    #if 0
-    departureMap.hours      = data[ 2 ];
-    departureMap.minutes    = data[ 3 ];
-    departureMap.seconds    = data[ 4 ];
-    departureMap.timeScale  = data[ 5 ];
-    #endif
+    DepartureMap *dMap = getDepartureMap( );
+
+    dMap -> modelHours      = data[ 2 ];
+    dMap -> modelMinutes    = data[ 3 ];
+    dMap -> modelSeconds    = data[ 4 ];
+    dMap -> modelTimeScale  = data[ 5 ];
 }
 
 } // namespace

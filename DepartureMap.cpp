@@ -45,10 +45,10 @@ void setupDepartureMap( ) {
 
     departureMap = {
 
-        .hours      = 15,
-        .minutes    = 10,
-        .seconds    = 0,
-        .timeScale  = 0,
+        .modelHours      = 15,
+        .modelMinutes    = 10,
+        .modelSeconds    = 0,
+        .modelTimeScale  = 0,
         .hwm        = 4,
 
         .map = {
@@ -104,7 +104,7 @@ DepartureMap *getDepartureMap( ) {
 }
 
 //----------------------------------------------------------------------------------------
-//
+// "trainArrival" will 
 //
 //----------------------------------------------------------------------------------------
 bool trainArrival( uint16_t cabId, uint32_t time ) {
@@ -167,9 +167,9 @@ bool trainDeparture( uint16_t cabId ) {
 // If the scheduled time is substantially earlier than the current time, 
 // assume tomorrow.
 //----------------------------------------------------------------------------------------
-uint32_t makeAbsoluteTime( uint8_t hours, uint8_t minutes ) {
+uint32_t makeAbsoluteTime( uint8_t modelHours, uint8_t modelMinutes ) {
 
-    uint32_t time = hours * 60 + minutes;
+    uint32_t time = modelHours * 60 + modelMinutes;
     uint32_t day  = currentTime / 1440;
 
     if ( time < currentTime % 1440 ) day++;

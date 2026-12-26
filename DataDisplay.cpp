@@ -273,22 +273,29 @@ char webPage[ WEP_PAGE_BUF_SIZE ];
 // Build the page header. The header template contains the web page intro, 
 // the CSS style sheet and two place holders for date and time. We build the
 // date string from the actual time. The model time is coming from an McP
-// packet.
+// packet. We combine system date and the McP time, locale aware.
 //
-// ??? language setting ?
 //----------------------------------------------------------------------------------------
 int buildPageHeader( char *head, size_t headSize ) {
 
-    int         pos     = 0;
-    time_t      now     = time( nullptr );
-    struct tm   *today  = localtime( &now );
-    char        dateStr[ 32 ];
-    char        dayStr[4];
+    int             pos     = 0;
+    time_t          now     = time( nullptr );
+    struct tm       *today  = localtime( &now );
+    DepartureMap    *dMap   = getDepartureMap( );
 
-    const char *timeStr = "13:37";
+    char            dateStr[ 32 ];
+    char            dayStr[ 4 ];
+    char            timeStr[ 32 ];
 
-    strftime( dateStr, sizeof( dateStr ), "%A, %B", today);
-    snprintf(dayStr, sizeof( dayStr ), " %d", today->tm_mday );
+    today -> tm_hour = static_cast<int>( dMap -> modelHours );
+    today -> tm_min  = static_cast<int>( dMap -> modelMinutes );
+    today -> tm_sec  = 0;
+
+    mktime( today );
+    strftime( timeStr, sizeof( timeStr ), "%H:%M", today );
+
+    strftime( dateStr, sizeof( dateStr ), "%A, %B",  today );
+    snprintf( dayStr, sizeof( dayStr ), " %d",  today -> tm_mday );
     strcat( dateStr, dayStr );
    
     pos += snprintf( head + pos, 
